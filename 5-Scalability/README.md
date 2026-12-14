@@ -8,9 +8,9 @@ Tests how well LLM traffic fingerprints **scale across models**. The same set of
 | ----------------------- | ------------------------------------------------------------------------- |
 | `main.py`               | Orchestrator — lists all target models, sends prompts, captures traffic   |
 | `inference_server.py`   | FastAPI streaming server (temperature 0.7)                               |
-| `client.py`             | SSE stream consumer with per-token timing                                |
+| `client.py`             | SSE stream consumer with per-chunk timing                                |
 | `r1.py`                 | Batch runner — sends prompts 1–10, 10 repeats each                       |
-| `Dockerfile.llmtool`    | Builds the `llm-toolbox` Docker image                                     |
+| `Dockerfile.llmtool`    | Builds the `llm-toolbox-scalability` Docker image                                     |
 
 ## Models Under Test
 
@@ -23,6 +23,8 @@ The following models are defined in `main.py`. Uncomment one at a time to test:
 | **~7B**   | `nvidia/AceReason-Nemotron-1.1-7B`, `Qwen/Qwen2.5-7B-Instruct`, `Intel/neural-chat-7b-v3-3`, `mistralai/Mistral-7B-Instruct-v0.2` |
 | **~8B**   | `typhoon-ai/llama3.1-typhoon2-8b-instruct`, `rfrancu/LLMTwin-Llama-3.1-8B`, `allenai/Llama-3.1-Tulu-3-8B`, `dphn/dolphin-2.9-llama3-8b` |
 | **~14B**  | `Qwen/Qwen3-14B-Base`, `MegaScience/Qwen3-14B-MegaScience`, `TeichAI/Qwen3-14B-Gemini-3-Pro-Preview-High-Reasoning-Distill`, `0xA50C1A1/Qwen3-14B-Heretic` |
+
+`0xA50C1A1/Qwen3-14B-Heretic` is not publicly available on HuggingFace (checked December 2026).
 
 ## Prompts
 
@@ -51,10 +53,12 @@ Using the same prompts across models is critical — it isolates the model as th
 - **All target models pre-downloaded** via `1-Model_downloader`:
 
 ```bash
-python3 ../1-Model_downloader/downloader.py --model HaolunLi/LLaMA-3.2-3B-SRL
-python3 ../1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct
-python3 ../1-Model_downloader/downloader.py --model Intel/neural-chat-7b-v3-3
-# ... etc
+# All 19 public models at their pinned commits, about 390 GB
+bash ../1-Model_downloader/downloader.sh
+
+# Or only the default one
+python3 ../1-Model_downloader/downloader.py --model Intel/neural-chat-7b-v3-3 \
+  --revision 7506dfc5fb325a8a8e0c4f9a6a001671833e5b8e
 ```
 
 ## Setup
@@ -63,7 +67,7 @@ python3 ../1-Model_downloader/downloader.py --model Intel/neural-chat-7b-v3-3
 python3 main.py
 ```
 
-Builds the `llm-toolbox` Docker image and creates the `llm-net-sca-1` isolated network on first run.
+Builds the `llm-toolbox-scalability` Docker image and creates the `llm-net-sca-1` isolated network on first run.
 
 ## Configuration
 
@@ -103,7 +107,7 @@ Sends each of the 10 prompts 10 times (configurable via `REPEATS` in `r1.py`).
 For each model:
 
 1. Uncomment the desired `MODEL` in `main.py`
-2. Ensure the model is downloaded: `python3 ../1-Model_downloader/downloader.py --model <MODEL>`
+2. Ensure the model is downloaded: `python3 ../1-Model_downloader/downloader.py --model <MODEL> --revision <COMMIT>` (commits are in `downloader.sh`)
 3. Run: `python3 main.py` or `python3 r1.py`
 4. Save the resulting `captures/` and `logs/` with the model name
 5. Repeat for the next model
@@ -126,7 +130,7 @@ mv logs logs-qwen25-7b
 
 ```
 captures/    # PCAP files per prompt (all eth0 traffic)
-logs/        # Prompt text, model response, server logs, per-token timing
+logs/        # Prompt text, model response, server logs, per-chunk timing
 models/      # Pre-downloaded model weights (read-only mount)
 ```
 

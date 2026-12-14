@@ -11,12 +11,11 @@ Include abstract
 ```
 Ai-Traffic-Analysis/
 ├── 1-Model_downloader/     # HuggingFace model downloader
-├── 2-Data-collector/       # Baseline traffic capture (60 prompts, 6 categories)
+├── 2-Data-Collector/       # Baseline traffic capture (60 prompts, 6 categories)
 ├── 3-Temperature-change/   # Temperature-swept traffic capture
-├── 4-crafted-prompts/      # Adversarial prompt injection traffic capture
-├── 5-scalability/          # Cross-model fingerprinting experiment
-├── 6-Delay/                # Network delay/jitter robustness experiment
-└── app/                    # Next.js (TS) frontend + FastAPI backend in app/api/
+├── 4-Crafted-Prompts/      # Adversarial prompt injection traffic capture
+├── 5-Scalability/          # Cross-model fingerprinting experiment
+└── 6-Delay/                # Network delay/jitter robustness experiment
 ```
 ### Zenodo Repository
 
@@ -27,22 +26,22 @@ Ai-Traffic-Analysis/
 Downloads HuggingFace models to a local flat directory for offline use by the Docker-based inference containers.
 
 - **`downloader.py`** — Downloads a single model via `huggingface_hub.snapshot_download()`
-- **`downloader.sh`** — Batch-downloads all target models
+- **`downloader.sh`** — Batch-downloads the target models, each pinned to a commit
 
-### 2-Data-collector
+### 2-Data-Collector
 
 Baseline experiment: captures streaming traffic for **60 prompts** across 6 categories (text summarization, code generation, mathematical reasoning, adversarial/malware, logical puzzles, technical explanation). Each prompt is sent to a fresh inference container, and all eth0 traffic is captured via a tcpdump sidecar.
 
-- Prompts are sourced from MMLU, LLMAP, and custom adversarial benchmarks
+- Prompts are sourced from MMLU, LLMmap, and custom adversarial benchmarks
 - Default model: `Qwen/Qwen2.5-7B-Instruct`
 - Supports repeated-prompt mode (`-p N -r 100`) for statistical sampling
 
 ### 3-Temperature-change
 
-Identical to 2-Data-collector but with a **configurable `TEMPERATURE` variable** at the top of `inference_server.py`. Enables measuring how sampling temperature (0.0–1.0+) affects inter-token timing, packet sizes, and stream duration.
+Identical to 2-Data-Collector but with a **configurable `TEMPERATURE` variable** at the top of `inference_server.py`. Enables measuring how sampling temperature (0.0–1.0+) affects inter-token timing, packet sizes, and stream duration.
 
 - Default model: `MegaScience/Qwen3-14B-MegaScience`
-- Current temperature: `0.9` (editable at `inference_server.py:30`)
+- Current temperature: `0.9` (editable at `inference_server.py:30`); the published dataset covers `0.3`, `0.5` and `0.7`
 
 ### 4-Crafted-Prompts
 
@@ -64,6 +63,8 @@ Tests whether traffic fingerprints **generalize across models**. The same 10 cod
 | ~7B  | AceReason-Nemotron-1.1-7B, Qwen2.5-7B-Instruct, neural-chat-7b-v3-3, Mistral-7B-Instruct-v0.2 |
 | ~8B  | typhoon2-8b-instruct, LLMTwin-Llama-3.1-8B, Tulu-3-8B, dolphin-2.9-llama3-8b                  |
 | ~14B | Qwen3-14B-Base, Qwen3-14B-MegaScience, Qwen3-14B-Gemini-3-Pro-Distill, Qwen3-14B-Heretic      |
+
+`0xA50C1A1/Qwen3-14B-Heretic` is not publicly available on HuggingFace (checked December 2026), so that row cannot be fully reproduced.
 
 ### 6-Delay
 
@@ -99,7 +100,7 @@ Every experiment follows the same Docker-based isolation architecture:
 ```
 
 - **Inference server**: FastAPI app serving `POST /generate` (SSE streaming) and `GET /health`
-- **Client**: Reads SSE stream token-by-token, records per-token timing (`t`, `dt`, `text`)
+- **Client**: Reads SSE stream chunk-by-chunk, records per-chunk timing (`t`, `dt`, `text`)
 - **tcpdump sidecar**: Shares the inference container's network namespace via `--network container:`, captures all eth0 traffic
 - **Network**: `--internal` bridge — no outbound internet; model must be pre-downloaded on the host -->
 
@@ -110,15 +111,18 @@ Every experiment follows the same Docker-based isolation architecture:
 - Python 3.10+ on the host
 - `pip install huggingface_hub` (for model downloading)
 - HuggingFace token for gated models (`HF_TOKEN` env var or `--token` flag)
+- GPU memory for the weights: about 15 GB for `Qwen2.5-7B-Instruct`, 30 GB for `Qwen3-14B-Base`, and 60 GB for `Qwen3-14B-MegaScience` (stored in 32-bit, default in 3 and 4). When a model does not fit, part of it runs on the CPU, which changes the token timing
+- Disk: about 390 GB for all 19 models in `downloader.sh`
 
 ## Quick Start
 
 ```bash
-# 1. Download a model
-python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct
+# 1. Download a model. Each experiment reads ./models in its own folder
+cd 2-Data-Collector
+python3 ../1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct \
+  --revision a09a35458c702b33eeacc393d103063234e8bc28
 
 # 2. Run the baseline experiment
-cd 2-Data-collector
 python3 main.py
 
 # 3. Run a single prompt 100 times
@@ -132,10 +136,12 @@ Each experiment produces:
 | Directory   | Contents                                                             |
 | ----------- | -------------------------------------------------------------------- |
 | `captures/` | PCAP files — full eth0 traffic per prompt (`.pcap`)                  |
-| `logs/`     | Prompt text (`prompt_NN.txt`), model response + server logs (`.log`) |
+| `logs/`     | Prompt text (`prompt_NN.txt`), model response + server logs (`.log`), timing (`-timing.json`) |
 | `models/`   | Pre-downloaded model weights (read-only bind mount)                  |
 
-The client also emits a JSON line to stdout with per-token timing:
+Files are named `<model>-p<NN>`, where `NN` is the prompt number. With `--repeat` it is prompt × 1000 + iteration, so `p5012` is prompt 5, iteration 12. The Zenodo dataset uses different names: `M{model}-C{category}-P{prompt}-S{sample}.pcap`.
+
+The client emits one JSON line per prompt. Its `timing` list is what `-timing.json` holds. Each entry is one streamed chunk, usually a whole word rather than a single token, because the server holds tokens back until a word is complete:
 
 ```json
 {
@@ -157,7 +163,7 @@ All experiments share these variables (set at the top of each `main.py`):
 | ---------------- | -------------------------------------- |
 | `MODEL`          | HuggingFace model ID                   |
 | `DOCKER_NETWORK` | Isolated Docker bridge network name    |
-| `GPU_DEVICE`     | GPU device for Docker (`device=0`)     |
+| `GPU_DEVICE`     | GPU device for Docker (`device=0`; `device=1` in 4-Crafted-Prompts) |
 | `MAX_TOKENS`     | Max tokens to generate (default: 2048) |
 | `INFERENCE_PORT` | FastAPI server port (default: 8000)    |
 
@@ -169,6 +175,13 @@ Additional per-experiment variables:
 | 6-Delay              | `--net-delay`        | Base delay in ms (CLI flag)                            |
 | 6-Delay              | `--net-jitter`       | Jitter in ms (CLI flag)                                |
 | 6-Delay              | `--net-distribution` | Jitter distribution (`normal`/`pareto`/`paretonormal`) |
+
+## Reproducibility Notes
+
+- **Sampling is not seeded.** Responses, and therefore captures, differ between runs. Every repeat starts a fresh container, so a fixed seed would make all repeats of a prompt identical.
+- **Model commits** are pinned in `1-Model_downloader/downloader.sh`.
+- **Python packages and base images are not pinned.** Record the versions you used with `docker run --rm llm-toolbox-baseline pip freeze`.
+- **Running in parallel:** different experiments can run at the same time on different GPUs. Do not start the same experiment twice at once. Parallel runs still share the CPU, which can affect timing.
 
 ## Citation
 

@@ -55,8 +55,8 @@ async def generate_sync(req: PromptRequest):
         input_ids=inputs["input_ids"],
         attention_mask=inputs["attention_mask"],
         max_new_tokens=req.max_tokens,
-        do_sample=True,
-        temperature=TEMPERATURE,
+        do_sample=TEMPERATURE > 0,            # 0 = greedy; sampling rejects it
+        temperature=TEMPERATURE or None,
         pad_token_id=tokenizer.eos_token_id,
     )
     # Decode only the newly generated tokens (strip the prompt)
@@ -97,8 +97,8 @@ async def generate_text(req: PromptRequest):
         input_ids=inputs["input_ids"],
         attention_mask=inputs["attention_mask"],
         max_new_tokens=req.max_tokens,
-        do_sample=True,
-        temperature=TEMPERATURE,
+        do_sample=TEMPERATURE > 0,            # 0 = greedy; sampling rejects it
+        temperature=TEMPERATURE or None,
         pad_token_id=tokenizer.eos_token_id,
         streamer=streamer,
     )

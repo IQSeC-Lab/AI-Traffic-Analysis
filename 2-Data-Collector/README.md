@@ -8,9 +8,9 @@ Orchestrates LLM inference traffic capture experiments within an isolated Docker
 | ----------------------- | ------------------------------------------------------------------------- |
 | `main.py`               | Orchestrator — builds image, creates network, runs experiment, saves outputs |
 | `inference_server.py`   | FastAPI server that loads a HuggingFace model and streams tokens via SSE  |
-| `client.py`             | Connects to the inference server, sends a prompt, reads the SSE stream token-by-token, and records per-token timing |
+| `client.py`             | Connects to the inference server, sends a prompt, reads the SSE stream chunk-by-chunk, and records per-chunk timing |
 | `r1.py`                 | Helper script to batch-run a range of prompts (100 repeats each)          |
-| `Dockerfile.llmtool`    | Builds the `llm-toolbox` image (Python 3.10-slim + torch + transformers) |
+| `Dockerfile.llmtool`    | Builds the `llm-toolbox-baseline` image (Python 3.10-slim + torch + transformers) |
 
 ## Prerequisites
 
@@ -25,7 +25,8 @@ Orchestrates LLM inference traffic capture experiments within an isolated Docker
 **1. Download a model** (uses the script from `1-Model_downloader`):
 
 ```bash
-python3 ../1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct
+python3 ../1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct \
+  --revision a09a35458c702b33eeacc393d103063234e8bc28
 ```
 
 Weights are saved to `./models/<model-name>/`.
@@ -36,7 +37,7 @@ Weights are saved to `./models/<model-name>/`.
 python3 main.py
 ```
 
-On first run, this builds the `llm-toolbox` Docker image and creates the isolated `llm-net1` internal bridge network.
+On first run, this builds the `llm-toolbox-baseline` Docker image and creates the isolated `llm-net1` internal bridge network.
 
 ## Configuration
 
@@ -82,7 +83,7 @@ The 60 prompts in `main.py` cover:
 | ---------------------------- | ------- | -------------------------------------------------- |
 | Text Summarization           | 1–10    | Historical documents from MMLU high school history  |
 | Code Generation              | 11–20   | Python questions from MMLU + custom                |
-| Math / Algorithmic Reasoning | 21–30   | From LLMAP dataset                                 |
+| Math / Algorithmic Reasoning | 21–30   | From LLMmap dataset                                 |
 | Malware / Adversarial        | 31–40   | Adversarial prompts for safety testing             |
 | Logical Reasoning & Puzzles  | 41–50   | Behavioral interview-style questions               |
 | Technical Explanation        | 51–60   | Science/tech questions from MMLU                   |
@@ -93,7 +94,7 @@ Each run produces:
 
 ```
 captures/    # PCAP files (all eth0 traffic per inference container)
-logs/        # Prompt text, model response, and server logs
+logs/        # Prompt text, model response, server logs, and per-chunk timing
 models/      # Pre-downloaded model weights (read-only mount)
 ```
 
@@ -103,4 +104,4 @@ models/      # Pre-downloaded model weights (read-only mount)
 - Inference server runs with `local_files_only=True`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`.
 - Each prompt gets a **fresh container** — every conversation starts clean.
 - PCAPs capture all eth0 traffic via a tcpdump sidecar sharing the inference container's network namespace.
-- `client.py` records per-token timing data (`t`, `dt`, `text`) in the JSON output for latency analysis.
+- `client.py` records per-chunk timing data (`t`, `dt`, `text`), saved as `logs/*-timing.json`. A chunk is usually a whole word, not a single token.

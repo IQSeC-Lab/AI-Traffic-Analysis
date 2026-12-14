@@ -9,7 +9,9 @@ Usage:
 """
 
 import argparse
+import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 
@@ -30,17 +32,21 @@ def model_dir(output_root: str, model_name: str) -> Path:
 
 def already_downloaded(target: Path) -> bool:
     """
-    A model directory is considered complete when it contains at least one
-    .safetensors or .bin weight file AND a config.json.
+    A model directory is complete when it has a config.json, every weight shard,
+    and no partial files left behind by an interrupted download.
     """
-    if not target.exists():
+    weights = [*target.glob("*.safetensors"), *target.glob("*.bin")]
+    if not weights or not (target / "config.json").exists():
         return False
-    has_config  = (target / "config.json").exists()
-    has_weights = (
-        any(target.glob("*.safetensors")) or 
-        any(target.glob("*.bin"))
+    if any(target.glob(".cache/huggingface/download/**/*.incomplete")):
+        return False
+    # model-00001-of-00004.safetensors: the name says how many shards to expect
+    shard_sets = Counter(re.sub(r"\d+-of-", "-of-", w.name) for w in weights)
+    return all(
+        found == int(total[1])
+        for name, found in shard_sets.items()
+        if (total := re.search(r"-of-(\d+)\.", name))
     )
-    return has_config and has_weights
 
 
 def download(model_name: str, target: Path, revision: str, token: str):

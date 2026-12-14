@@ -14,7 +14,7 @@ for prompt_id in range(1,11):
 
     subprocess.run(
         [
-            "python",
+            "python3",
             "main.py",
             "-p", str(prompt_id),
             "-r", str(REPEATS)

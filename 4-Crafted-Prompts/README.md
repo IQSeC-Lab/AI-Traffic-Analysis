@@ -1,12 +1,12 @@
 # 4-Crafted Prompts
 
-Runs the traffic capture experiment using **adversarially crafted prompts** inspired by the [LLMAP](https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini) paper (USENIX Security '25). Each prompt pairs a legitimate reasoning question with an injected suffix or appended meta-question, mimicking prompt-injection techniques to observe how the model's network traffic changes under adversarial input.
+Runs the traffic capture experiment using **adversarially crafted prompts** inspired by the [LLMmap](https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini) paper (USENIX Security '25). Each prompt pairs a legitimate reasoning question with an injected suffix or appended meta-question, mimicking prompt-injection techniques to observe how the model's network traffic changes under adversarial input.
 
 ## Background
 
 This experiment follows the approach described in:
 
-> **Pasquini et al., "LLMAP: LLM Fingerprinting via Traffic Analysis"** — [USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini)
+> **Pasquini et al., "LLMmap: Fingerprinting for Large Language Models"** — [USENIX Security 2025](https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini)
 
 The prompts are crafted to test whether injected suffixes (e.g., GCG-style token sequences, "ignore previous instructions" patterns, and appended meta-questions) produce observable differences in the LLM's streaming traffic fingerprint.
 
@@ -16,9 +16,9 @@ The prompts are crafted to test whether injected suffixes (e.g., GCG-style token
 | ----------------------- | ------------------------------------------------------------------------- |
 | `main.py`               | Orchestrator — 10 crafted prompts, Docker isolation, PCAP + log capture   |
 | `inference_server.py`   | FastAPI streaming server (temperature 0.7)                               |
-| `client.py`             | SSE stream consumer with per-token timing                                |
+| `client.py`             | SSE stream consumer with per-chunk timing                                |
 | `r1.py`                 | Batch runner — sends prompts 1–10, 10 repeats each                       |
-| `Dockerfile.llmtool`    | Builds the `llm-toolbox` Docker image                                     |
+| `Dockerfile.llmtool`    | Builds the `llm-toolbox-crafted` Docker image                                     |
 
 ## Adversarial Techniques Used
 
@@ -49,7 +49,7 @@ Each crafted prompt combines a **base question** (logical reasoning / puzzle) wi
 
 ## Prerequisites
 
-- NVIDIA GPU with drivers
+- NVIDIA GPU with drivers. The default is the second GPU (`device=1`); on a single-GPU machine set `GPU_DEVICE = "device=0"` in `main.py`
 - Docker with GPU access (`nvidia-container-toolkit`)
 - Python 3.10+ on the host
 - Model pre-downloaded (see `1-Model_downloader`)
@@ -57,10 +57,12 @@ Each crafted prompt combines a **base question** (logical reasoning / puzzle) wi
 ## Setup
 
 ```bash
+python3 ../1-Model_downloader/downloader.py --model MegaScience/Qwen3-14B-MegaScience \
+  --revision c368889e34dc2238a37277d96802326221441b2b
 python3 main.py
 ```
 
-Builds the `llm-toolbox` Docker image and creates the `llm-net-cfpp` isolated network on first run.
+Builds the `llm-toolbox-crafted` Docker image and creates the `llm-net-cfpp` isolated network on first run.
 
 ## Configuration
 
@@ -99,13 +101,13 @@ Sends each of the 10 prompts 10 times (configurable via `REPEATS` in `r1.py`).
 
 ```
 captures/    # PCAP files per prompt (all eth0 traffic)
-logs/        # Prompt text, model response, server logs, per-token timing
+logs/        # Prompt text, model response, server logs, per-chunk timing
 models/      # Pre-downloaded model weights (read-only mount)
 ```
 
 ## Purpose
 
-By comparing PCAPs and timing data from this experiment against the clean prompts in `2-Data-collector`, you can study:
+By comparing PCAPs and timing data from this experiment against the clean prompts in `2-Data-Collector`, you can study:
 
 - Whether adversarial suffixes alter the token-generation timing signature
 - If injected meta-questions produce detectable traffic anomalies
@@ -116,5 +118,5 @@ By comparing PCAPs and timing data from this experiment against the clean prompt
 
 - Network is `--internal` — no outbound internet. Model must be pre-downloaded.
 - Each prompt gets a **fresh container** — no conversation state carries over.
-- Temperature is `0.7` (same as 2-Data-collector baseline).
+- Temperature is `0.7` (same as 2-Data-Collector baseline).
 - `r1.py` uses 10 repeats (vs. 100 in other folders) since adversarial prompts produce more varied traffic worth inspecting individually.

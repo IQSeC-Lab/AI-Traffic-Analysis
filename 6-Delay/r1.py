@@ -15,7 +15,7 @@ for prompt_id in range(1,11):
 
     subprocess.run(
         [
-            "python",
+            "python3",
             "main.py",
             "--net-delay", str(net_delay),
             "--net-jitter", str(net_jitter),

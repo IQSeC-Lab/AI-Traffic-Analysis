@@ -2,7 +2,7 @@
 """
 main.py
 Orchestrates the full experiment:
-  - Builds llm-toolbox Docker image
+  - Builds the llm-toolbox-crafted Docker image
   - Creates isolated internal Docker network (llm-net)
   - Validates model is pre-downloaded on host
   - For each prompt:
@@ -13,7 +13,7 @@ Orchestrates the full experiment:
 
 
 Prerequisites:
-    python3 downloader.py --model prithivMLmods/Evac-Opus-14B-Exp
+    python3 ../1-Model_downloader/downloader.py --model <MODEL below>
     python3 main.py
 
 """
@@ -51,6 +51,8 @@ from pathlib import Path
 MODEL = "MegaScience/Qwen3-14B-MegaScience"
 # ------------------------------------------------
 
+# Names this experiment's image and containers, so experiments can run side by side
+STAGE          = "crafted"
 DOCKER_NETWORK = "llm-net-cfpp"
 GPU_DEVICE     = "device=1"
 INFERENCE_PORT = 8000
@@ -75,6 +77,9 @@ LOGS_ABS     = str(LOGS_DIR.resolve())
 MODEL_SAFE           = MODEL.replace("/", "-").replace(":", "-")
 MODEL_DIR_NAME       = MODEL_SAFE
 MODEL_CONTAINER_PATH = f"/models/{MODEL_DIR_NAME}"
+# The client sends this name in the Host header: changing it changes packet sizes.
+# DNS names stop at 63 characters.
+INFERENCE_HOST       = f"llm-{MODEL_SAFE}"[:63]
 
 
 # =============================================================================
@@ -242,9 +247,9 @@ def docker_rm(name: str):
 
 
 def ensure_image():
-    log("[setup] Building llm-toolbox Docker image...")
+    log(f"[setup] Building llm-toolbox-{STAGE} Docker image...")
     Path("Dockerfile.llmtool").write_text(DOCKERFILE)
-    must("docker build -t llm-toolbox -f Dockerfile.llmtool .", "docker build llm-toolbox")
+    must(f"docker build -t llm-toolbox-{STAGE} -f Dockerfile.llmtool .", "docker build llm-toolbox")
     run_cmd("docker pull nicolaka/netshoot >/dev/null 2>&1 || true")
     log("[setup] ✓ Images ready.")
 
@@ -268,7 +273,7 @@ def validate_model_dir():
     if not model_dir.exists():
         raise RuntimeError(
             f"[setup] Model directory not found: {model_dir}\n"
-            f"       Run: python3 downloader.py --model {MODEL}"
+            f"       Run: python3 ../1-Model_downloader/downloader.py --model {MODEL}"
         )
     has_weights = (
         any(model_dir.glob("*.safetensors")) or
@@ -277,7 +282,7 @@ def validate_model_dir():
     if not has_weights:
         raise RuntimeError(
             f"[setup] Model directory has no weight files: {model_dir}\n"
-            f"       Re-run: python3 downloader.py --model {MODEL}"
+            f"       Re-run: python3 ../1-Model_downloader/downloader.py --model {MODEL}"
         )
     log(f"[setup] ✓ Model directory valid: {model_dir}")
 
@@ -288,17 +293,17 @@ def validate_model_dir():
 
 
 def start_inference() -> str:
-    cname = f"llm-{MODEL_SAFE}"
+    cname = f"{STAGE}-llm-{MODEL_SAFE}"
     docker_rm(cname)
     cmd = (
         f"docker run -d --name {cname} "
-        f"--network {DOCKER_NETWORK} "
+        f"--network {DOCKER_NETWORK} --network-alias {INFERENCE_HOST} "
         f"--gpus \"{GPU_DEVICE}\" "
         f"-v \"{MODELS_ABS}:/models:ro\" "
         f"-e HF_HUB_OFFLINE=1 "
         f"-e TRANSFORMERS_OFFLINE=1 "
         f"--shm-size 2g "
-        f"llm-toolbox python /app/inference_server.py "
+        f"llm-toolbox-{STAGE} python /app/inference_server.py "
         f"--model-name \"{MODEL}\" "
         f"--model-path \"{MODEL_CONTAINER_PATH}\""
     )
@@ -309,7 +314,7 @@ def start_inference() -> str:
 
 
 def start_capture(inf_container: str, index: int) -> str:
-    tc_cname  = f"tcpdump-{MODEL_SAFE}-p{index:02d}"
+    tc_cname  = f"{STAGE}-tcpdump-{MODEL_SAFE}-p{index:02d}"
     pcap_file = f"/captures/{MODEL_SAFE}-p{index:02d}.pcap"
     docker_rm(tc_cname)
     time.sleep(2)
@@ -341,12 +346,12 @@ def stop_capture(tc_cname: str):
 
 
 
-def send_prompt_via_client(inf_container: str, prompt: str, index: int) -> str | None:
+def send_prompt_via_client(prompt: str, index: int) -> str | None:
     """
     Write the prompt to a file, mount it into a client container,
-    reach the inference server by Docker container-name DNS inside llm-net.
+    reach the inference server by its Docker network alias inside llm-net.
     """
-    cname       = f"client-{MODEL_SAFE}-p{index:02d}"
+    cname       = f"{STAGE}-client-{MODEL_SAFE}-p{index:02d}"
     prompt_file = LOGS_DIR / f"prompt_{index:02d}.txt"
     prompt_file.write_text(prompt)
     docker_rm(cname)
@@ -356,8 +361,8 @@ def send_prompt_via_client(inf_container: str, prompt: str, index: int) -> str |
         f"docker run --rm --name {cname} "
         f"--network {DOCKER_NETWORK} "
         f"-v \"{LOGS_ABS}:/prompts:ro\" "
-        f"llm-toolbox python /app/client.py "
-        f"--host {inf_container} "
+        f"llm-toolbox-{STAGE} python /app/client.py "
+        f"--host {INFERENCE_HOST} "
         f"--port {INFERENCE_PORT} "
         f"--index {index} "
         f"--max-tokens {MAX_TOKENS} "
@@ -373,6 +378,8 @@ def send_prompt_via_client(inf_container: str, prompt: str, index: int) -> str |
         last_json_line = [l for l in out.strip().splitlines() if l.startswith("{")][-1]
         result = json.loads(last_json_line)
         log(f"[client] ✓ Prompt #{index} response received")
+        timing_path = LOGS_DIR / f"{MODEL_SAFE}-p{index:02d}-timing.json"
+        timing_path.write_text(json.dumps(result.get("timing")))
         return result.get("response")
     except Exception:
         log(f"[client] Could not parse client output: {out[:300]}")
@@ -413,7 +420,7 @@ def run_experiment_for_prompt(prompt: str, index: int):
     try:
         inf_container = start_inference()
         tc_cname      = start_capture(inf_container, index)
-        response      = send_prompt_via_client(inf_container, prompt, index)
+        response      = send_prompt_via_client(prompt, index)
         time.sleep(5)   # let tcpdump flush remaining packets
 
 
@@ -477,7 +484,7 @@ def run_repeated_prompt(prompt_index: int, repeat_count: int):
         try:
             inf_container = start_inference()
             tc_cname      = start_capture(inf_container, composite_index)
-            response      = send_prompt_via_client(inf_container, prompt, composite_index)
+            response      = send_prompt_via_client(prompt, composite_index)
             time.sleep(5)
         except Exception as e:
             log(f"[experiment] ERROR on iteration {iteration}: {e}")
@@ -540,9 +547,9 @@ Examples:
     log(f"GPU     : {GPU_DEVICE}")
     log("=" * 60)
 
+    validate_model_dir()
     ensure_image()
     ensure_network()
-    validate_model_dir()
 
     if args.prompt is not None:
         # Repeated prompt mode

@@ -6,10 +6,10 @@ Variant of the data collector that runs the same traffic capture experiment at a
 
 | File                    | Purpose                                                                   |
 | ----------------------- | ------------------------------------------------------------------------- |
-| `main.py`               | Orchestrator — same as 2-Data-collector                                  |
+| `main.py`               | Orchestrator — same as 2-Data-Collector                                  |
 | `inference_server.py`   | FastAPI server with **hardcoded temperature** for streaming generation    |
-| `client.py`             | SSE stream consumer with per-token timing (same as 2-Data-collector)     |
-| `Dockerfile.llmtool`    | Builds the `llm-toolbox` Docker image                                     |
+| `client.py`             | SSE stream consumer with per-chunk timing (same as 2-Data-Collector)     |
+| `Dockerfile.llmtool`    | Builds the `llm-toolbox-temperature` Docker image                                     |
 
 ## Where to Change the Temperature
 
@@ -53,6 +53,10 @@ Edit the top of `main.py`:
 ## Usage
 
 ```bash
+# Download the default model into ./models (once)
+python3 ../1-Model_downloader/downloader.py --model MegaScience/Qwen3-14B-MegaScience \
+  --revision c368889e34dc2238a37277d96802326221441b2b
+
 # Run all 60 prompts at the configured temperature
 python3 main.py
 
@@ -62,18 +66,26 @@ python3 main.py --prompt 1 --repeat 100
 
 ## Typical Workflow for Temperature Comparison
 
-1. Set `temperature=0.3` in `inference_server.py`, run `python3 main.py`
-2. Set `temperature=0.7` in `inference_server.py`, run `python3 main.py`
-3. Set `temperature=0.9` in `inference_server.py`, run `python3 main.py`
-4. Compare the resulting PCAPs and timing data across runs
+The published dataset covers temperatures `0.3`, `0.5` and `0.7`. For each one:
+
+1. Set `TEMPERATURE` in `inference_server.py`
+2. Run `python3 main.py`
+3. Move the results away. The temperature is not in the file names, so `main.py` refuses to run if it would overwrite existing captures:
+
+```bash
+mv captures captures-temp03
+mv logs logs-temp03
+```
+
+Then compare the PCAPs and timing data across runs.
 
 ## Output
 
-Same as 2-Data-collector:
+Same as 2-Data-Collector:
 
 ```
 captures/    # PCAP files per prompt
-logs/        # Prompt text, model response, server logs, and per-token timing
+logs/        # Prompt text, model response, server logs, and per-chunk timing
 models/      # Pre-downloaded model weights (read-only mount)
 ```
 
