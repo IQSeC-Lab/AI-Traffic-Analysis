@@ -19,7 +19,7 @@ Ai-Traffic-Analysis/
 ```
 ### Zenodo Repository
 
-[Zenodo Dataset](https://zenodo.org/records/21620136)
+[Huggingface Dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis)
 
 ### 1-Model_downloader
 
