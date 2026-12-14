@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic Analysis Attacks on Cloud LLM Services</title>
+<meta name="description" content="A benchmark of what packet sizes and timing reveal about LLM services: the model, the kind of prompt and the task a team of agents is doing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+:root { --ink:#1b1f24; --soft:#57606a; --blue:#1f4e79; --rule:#d5dae0; --track:#edf0f3; --grey:#8b95a1; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#fff; font:400 1.0625rem/1.65 "Source Sans 3", "Helvetica Neue", Arial, sans-serif; }
+.wrap { max-width:66rem; margin:0 auto; padding:0 2rem; }
+h1,h2,h3 { font-family:"Source Serif 4", Georgia, serif; font-weight:600; text-wrap:balance; margin:0; }
+h1 { font-size:clamp(1.75rem,3.4vw,2.5rem); line-height:1.2; max-width:24em; }
+h2 { font-size:1.75rem; line-height:1.25; }
+h3 { font-size:1.25rem; line-height:1.35; margin-bottom:.625rem; }
+p { margin:0 0 1rem; max-width:42rem; }
+a { color:var(--blue); text-underline-offset:.18em; }
+a:hover { color:var(--ink); }
+:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+header.wrap { padding-top:4rem; }
+.authors { margin:1.25rem 0 1.5rem; max-width:48rem; }
+.links { display:flex; flex-wrap:wrap; gap:.625rem; margin:0; }
+.links a { background:var(--blue); color:#fff; border-radius:4px; padding:.4375rem 1.125rem; font-weight:600; text-decoration:none; }
+.links a:hover { background:#163a5b; }
+.lead { margin-top:2.5rem; font-size:1.1875rem; line-height:1.6; max-width:46rem; }
+
+section { padding:3.5rem 0 0; }
+section > h2 { padding-bottom:.625rem; border-bottom:1px solid var(--rule); margin-bottom:1.5rem; }
+.split { display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:1.5rem 4rem; align-items:start; }
+.split + .split { margin-top:3rem; }
+figure { margin:0; }
+figure img, figure .art { display:block; width:100%; height:auto; }
+figcaption { margin-top:1rem; max-width:50rem; color:var(--soft); font-size:.9375rem; line-height:1.5; }
+figcaption b, caption b { color:var(--ink); }
+
+button { font:inherit; font-size:.9375rem; line-height:1.35; color:var(--ink); background:#fff; border:1px solid var(--grey); border-radius:4px; padding:.4375rem .875rem; cursor:pointer; }
+button:hover { border-color:var(--blue); color:var(--blue); }
+
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+caption { text-align:left; color:var(--soft); font-size:.9375rem; line-height:1.5; padding-bottom:.75rem; }
+th { text-align:left; font-weight:400; }
+.chart th,.chart td { padding:.375rem 0; vertical-align:middle; line-height:1.3; }
+.chart tbody th { width:42%; padding-right:1.25rem; }
+.chart small { display:block; color:var(--soft); font-size:.875rem; }
+.chart .n { width:4.25rem; text-align:right; font-weight:600; }
+.two thead th { font-weight:600; }
+.two tbody th { width:5.5rem; }
+.two .n { width:5rem; padding-left:.75rem; text-align:left; }
+.track { display:block; position:relative; height:14px; background:var(--track); }
+.fill { display:block; height:100%; background:var(--blue); }
+.fill.all { background:var(--grey); }
+.chance { position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--ink); box-shadow:0 0 0 1px #fff; }
+.grid th,.grid td { text-align:left; padding:.625rem 1.25rem .625rem 0; border-bottom:1px solid var(--rule); vertical-align:top; }
+.grid thead th { font-weight:600; border-bottom-color:var(--ink); }
+.grid .r { text-align:right; white-space:nowrap; }
+pre { margin:0 0 1rem; padding:1.25rem; background:var(--track); border-radius:4px; overflow-x:auto; font:.8125rem/1.55 ui-monospace, Menlo, Consolas, monospace; }
+footer { margin-top:4.5rem; padding:1.5rem 0 2.5rem; border-top:1px solid var(--rule); color:var(--soft); font-size:.9375rem; }
+@media (max-width:52rem) {
+  .wrap { padding:0 1.25rem; }
+  .split { grid-template-columns:minmax(0,1fr); }
+  .scroll { overflow-x:auto; }
+}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>A Large-Scale Benchmark and Risk Assessment of Traffic Analysis Attacks on Cloud LLM Services</h1>
+  <p class="authors">Shahrooz Pouryousef, Jesus Lopez, Saeefa Rubaiyet Nowmi, Md Mahmuduzzaman Kamol, Moinul Hossain, Muoi Tran, Mohammad Saidur Rahman</p>
+  <p class="links"><a href="https://arxiv.org/abs/2609.31877">Paper</a><a href="https://github.com/IQSeC-Lab/AI-Traffic-Analysis">Code</a><a href="https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis">Dataset</a><a href="#cite">Citation</a></p>
+  <p class="lead">Encryption protects the content of a conversation with a large language model (LLM), but not the size, direction and timing of its packets. This project provides a public benchmark for measuring what that metadata reveals, covering both direct user-LLM interactions and multi-agent systems.</p>
+</header>
+
+<main class="wrap">
+<section>
+  <h2>Threat model</h2>
+  <div class="split">
+    <div>
+      <p>The adversary is a passive observer on the network path. They train a classifier on labeled traffic from known models, prompts or tasks, and then apply it to the traffic they observe.</p>
+    </div>
+    <div>
+      <p><b>Observes:</b> packet times, sizes and directions.</p>
+      <p><b>Does not observe:</b> packet contents, prompts, responses, IP addresses, or messages between agents.</p>
+      <p><b>Assumes:</b> the true label is one of the candidates, and each interaction can be separated from other traffic.</p>
+    </div>
+  </div>
+  <figure style="margin-top:2rem">
+    <div class="scroll"><svg class="art" viewBox="0 0 1000 272" role="img" aria-label="Two diagrams. Left: a passive observer on the network path records traffic between a user and an LLM service. Right: the observer records traffic between each agent and its LLM service, but not messages between agents." font-family="inherit" font-size="15" fill="#1b1f24"><defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#1b1f24"/></marker></defs><g><text x="0" y="16" font-weight="600">(a) User and LLM service</text><rect x="0" y="70" width="100" height="44" rx="4" fill="#fff" stroke="#1b1f24"/><text x="50.0" y="97" text-anchor="middle">User</text><path d="M106 92H284" marker-start="url(#a)" marker-end="url(#a)" stroke="#1b1f24"/><rect x="290" y="70" width="110" height="44" rx="4" fill="#fff" stroke="#1b1f24"/><text x="345.0" y="97" text-anchor="middle">LLM service</text><text x="195" y="80" text-anchor="middle" fill="#57606a" font-size="14">encrypted traffic</text><path d="M195 94V176" stroke="#1f4e79" stroke-dasharray="4 4"/><rect x="115" y="178" width="160" height="44" rx="4" fill="#1f4e79"/><text x="195" y="205" text-anchor="middle" fill="#fff">Passive observer</text></g><g transform="translate(500 0)"><text x="0" y="16" font-weight="600">(b) Multi-agent system</text><rect x="40" y="36" width="90" height="44" rx="4" fill="#fff" stroke="#1b1f24"/><text x="85.0" y="63" text-anchor="middle">Agent 1</text><path d="M136 58H284" marker-start="url(#a)" marker-end="url(#a)" stroke="#1b1f24"/><rect x="290" y="36" width="120" height="44" rx="4" fill="#fff" stroke="#1b1f24"/><text x="350.0" y="63" text-anchor="middle">LLM service A</text><path d="M210 58V58" /><circle cx="210" cy="58" r="4" fill="#1f4e79"/><rect x="40" y="96" width="90" height="44" rx="4" fill="#fff" stroke="#1b1f24"/><text x="85.0" y="123" text-anchor="middle">Agent 2</text><path d="M136 118H284" marker-start="url(#a)" marker-end="url(#a)" stroke="#1b1f24"/><rect x="290" y="96" width="120" height="44" rx="4" fill="#fff" stroke="#1b1f24"/><text x="350.0" y="123" text-anchor="middle">LLM service B</text><path d="M210 118V118" /><circle cx="210" cy="118" r="4" fill="#1f4e79"/><rect x="40" y="156" width="90" height="44" rx="4" fill="#fff" stroke="#1b1f24"/><text x="85.0" y="183" text-anchor="middle">Agent M</text><path d="M136 178H284" marker-start="url(#a)" marker-end="url(#a)" stroke="#1b1f24"/><rect x="290" y="156" width="120" height="44" rx="4" fill="#fff" stroke="#1b1f24"/><text x="350.0" y="183" text-anchor="middle">LLM service N</text><path d="M210 178V178" /><circle cx="210" cy="178" r="4" fill="#1f4e79"/><path d="M40 58H16V178H40M40 118H16" fill="none" stroke="#57606a" stroke-dasharray="2 4"/><path d="M210 58V222" stroke="#1f4e79" stroke-dasharray="4 4"/><rect x="130" y="222" width="160" height="44" rx="4" fill="#1f4e79"/><text x="210" y="249" text-anchor="middle" fill="#fff">Passive observer</text></g></svg></div>
+    <figcaption><b>Figure 1.</b> The two settings. In the multi-agent setting, the observer sees the traffic between agents and their LLM services, but not the communication between agents (dotted line).</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Results</h2>
+  <div class="split">
+    <div>
+      <h3>Summary</h3>
+      <p>Traffic metadata alone identifies the serving model, the category of the prompt and the task of a multi-agent system well above random guessing.</p>
+      <p>All results use a Random Forest classifier.</p>
+    </div>
+    <div><table class="chart"><caption><b>Table 1.</b> Accuracy by inference target. The vertical mark shows random guessing.</caption><thead class="sr"><tr><th scope="col">Case</th><th scope="col">Bar</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><th scope="row">Serving model<small>10 models</small></th><td class="b"><span class="track"><span class="fill " style="width:95.7%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">95.7%</td></tr><tr><th scope="row">Prompt category<small>6 categories, response traffic only</small></th><td class="b"><span class="track"><span class="fill " style="width:67.4%"></span><span class="chance" style="left:16.7%"></span></span></td><td class="n">67.4%</td></tr><tr><th scope="row">Agent task, graph topology<small>10 tasks, direct communication</small></th><td class="b"><span class="track"><span class="fill " style="width:85.3%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">85.3%</td></tr><tr><th scope="row">Agent task, star topology<small>10 tasks, central planner</small></th><td class="b"><span class="track"><span class="fill " style="width:86.0%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">86.0%</td></tr></tbody></table></div>
+  </div>
+  <div class="split">
+    <div>
+      <h3>Model identification</h3>
+      <p>A burst is a run of consecutive packets in the same direction. Burst features alone perform almost as well as all 168 features.</p>
+      <p>Defenses that hide only packet size or only timing therefore leave the strongest signal in place.</p>
+    </div>
+    <div><table class="chart"><caption><b>Table 2.</b> Accuracy with each feature family used alone.</caption><thead class="sr"><tr><th scope="col">Case</th><th scope="col">Bar</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><th scope="row">All 168 features</th><td class="b"><span class="track"><span class="fill all" style="width:95.7%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">95.7%</td></tr><tr><th scope="row">Bursts</th><td class="b"><span class="track"><span class="fill " style="width:94.2%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">94.2%</td></tr><tr><th scope="row">Packet size</th><td class="b"><span class="track"><span class="fill " style="width:87.8%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">87.8%</td></tr><tr><th scope="row">Timing</th><td class="b"><span class="track"><span class="fill " style="width:66.5%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">66.5%</td></tr><tr><th scope="row">Ordering</th><td class="b"><span class="track"><span class="fill " style="width:48.0%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">48.0%</td></tr><tr><th scope="row">Rate</th><td class="b"><span class="track"><span class="fill " style="width:47.8%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">47.8%</td></tr><tr><th scope="row">Volume and direction</th><td class="b"><span class="track"><span class="fill " style="width:30.2%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">30.2%</td></tr></tbody></table></div>
+  </div>
+  <div class="split">
+    <div>
+      <h3>Multi-agent task identification</h3>
+      <p>Traffic from a single agent identifies the task of the whole team with 66.5% accuracy in the graph topology and 78.0% in the star topology.</p>
+      <p>When the classifier is trained on one topology and tested on the other, accuracy falls from 83% to 52%, compared with 10% for random guessing.</p>
+    </div>
+    <div><table class="chart two"><caption><b>Table 3.</b> Accuracy by number of agents observed.</caption><thead><tr><th scope="col">Agents</th><th scope="col" colspan="2">Graph</th><th scope="col" colspan="2">Star</th></tr></thead><tbody><tr><th scope="row">1</th><td class="b"><span class="track"><span class="fill " style="width:66.5%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">66.5%</td><td class="b"><span class="track"><span class="fill " style="width:78.0%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">78.0%</td></tr><tr><th scope="row">Up to 2</th><td class="b"><span class="track"><span class="fill " style="width:71.8%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">71.8%</td><td class="b"><span class="track"><span class="fill " style="width:81.1%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">81.1%</td></tr><tr><th scope="row">Up to 3</th><td class="b"><span class="track"><span class="fill " style="width:80.5%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">80.5%</td><td class="b"><span class="track"><span class="fill " style="width:84.3%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">84.3%</td></tr><tr><th scope="row">Up to 4</th><td class="b"><span class="track"><span class="fill " style="width:84.3%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">84.3%</td><td class="b"><span class="track"><span class="fill " style="width:85.9%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">85.9%</td></tr></tbody></table></div>
+  </div>
+  <div class="split">
+    <div>
+      <h3>Robustness</h3>
+      <p>Reformulating the prompt or changing the sampling temperature reduces accuracy, but it remains well above the 10% of random guessing.</p>
+      <p>Increasing the number of candidate models from 5 to 20 reduces accuracy from 98.5% to 92.2%.</p>
+    </div>
+    <div><table class="chart"><caption><b>Table 4.</b> Model identification accuracy under changed conditions.</caption><thead class="sr"><tr><th scope="col">Case</th><th scope="col">Bar</th><th scope="col">Accuracy</th></tr></thead><tbody><tr><th scope="row">No change</th><td class="b"><span class="track"><span class="fill all" style="width:93.2%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">93.2%</td></tr><tr><th scope="row">Temperature 0.5</th><td class="b"><span class="track"><span class="fill " style="width:88.8%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">88.8%</td></tr><tr><th scope="row">Temperature 0.3</th><td class="b"><span class="track"><span class="fill " style="width:75.0%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">75.0%</td></tr><tr><th scope="row">Reformulated prompt</th><td class="b"><span class="track"><span class="fill " style="width:69.5%"></span><span class="chance" style="left:10%"></span></span></td><td class="n">69.5%</td></tr></tbody></table></div>
+  </div>
+  <figure style="margin-top:3.5rem">
+    <img style="max-width:46rem" src="img/traffic-patterns.png" width="2196" height="817" loading="lazy" alt="Two charts. Left: the gap between response packets for six prompt categories, with code generation and math generally showing longer gaps. Right: response packets per second over time for ten models, which differ in rate and length.">
+    <figcaption><b>Figure 2.</b> Traffic characteristics. (a) Time between response packets for one model, by prompt category: C1 text summarization, C2 code generation, C3 mathematical reasoning, C4 adversarial, C5 logical reasoning, C6 technical explanation. (b) Response packets per second for ten models answering one prompt. M1 Llama-3.2-3B-SRL, M2 XtraGPT-3B, M3 Phi-4-mini-reasoning, M4 Glider, M5 AceReason-Nemotron-1.1-7B, M6 Qwen2.5-7B-Instruct, M7 Typhoon2-8B-Instruct, M8 LLMTwin-Llama-3.1-8B, M9 Qwen3-14B-Base, M10 Qwen3-14B-MegaScience. Reproduced from the paper.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Dataset</h2>
+  <p>Every capture comes as a PCAP with its labels. User-LLM captures also include a parsed packet list and 35 ready-made features.</p>
+  <div class="scroll">
+  <table class="grid">
+    <thead><tr><th scope="col">Part</th><th scope="col" class="r">Captures</th><th scope="col">Contents</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">User-LLM, main set</th><td class="r">60,000</td><td>10 models, 60 prompts in 6 categories, 100 samples each</td></tr>
+      <tr><th scope="row">User-LLM, variations</th><td class="r">6,397</td><td>20 models, reformulated prompts, network delay, four sampling temperatures</td></tr>
+      <tr><th scope="row">Multi-agent</th><td class="r">3,970</td><td>10 task categories with 15 tasks each, graph and star topologies, run with MARBLE</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:1.25rem">User-LLM traffic was captured as plain HTTP, so its PCAPs contain readable prompts and answers. Multi-agent traffic is encrypted with TLS. All models ran on a local server.</p>
+  <p><a href="https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis">Get the dataset on Hugging Face</a></p>
+</section>
+
+
+<section id="cite">
+  <h2>Citation</h2>
+  <pre id="bib">@misc{pouryousef2026trafficanalysis,
+  title         = {A Large-Scale Benchmark and Risk Assessment of Traffic Analysis Attacks on Cloud LLM Services},
+  author        = {Pouryousef, Shahrooz and Lopez, Jesus and Nowmi, Saeefa Rubaiyet and Kamol, Md Mahmuduzzaman and Hossain, Moinul and Tran, Muoi and Rahman, Mohammad Saidur},
+  year          = {2026},
+  eprint        = {2609.31877},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CR}
+}</pre>
+  <button type="button" id="copy">Copy BibTeX</button>
+</section>
+</main>
+
+<footer><div class="wrap">IQSeC Lab. The code and dataset are released under the MIT license.</div></footer>
+
+<script>
+document.getElementById("copy").onclick = async e => {
+  try { await navigator.clipboard.writeText(document.getElementById("bib").textContent); e.target.textContent = "Copied"; }
+  catch { getSelection().selectAllChildren(document.getElementById("bib")); e.target.textContent = "Selected, press copy"; }
+};
+</script>
+</body>
+</html>
