@@ -1,18 +1,31 @@
-<p align="center">
+# AI Traffic Analysis
+
+[![Paper](https://img.shields.io/badge/Paper-INFOCOM'27-blue.svg)](https://arxiv.org/abs/2609.31877)
+[![Dataset](https://img.shields.io/badge/Dataset-HuggingFace-yellow.svg?logo=huggingface)](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis)
+[![Website](https://img.shields.io/badge/Website-online-brightgreen.svg)](https://iqsec-lab.github.io/AI-Traffic-Analysis/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-lightgrey.svg)](LICENSE)
+
+<div align="center">
   <img src="assets/logo.png" alt="AI Traffic Analysis: Encrypted LLM Traffic Benchmark" width="60%">
-</p>
+</div>
 
-**Paper:** *A Large-Scale Benchmark and Risk Assessment of Network Traffic Analysis on Cloud LLM Services* (IEEE INFOCOM 2027)
+### 📑 Latest News
 
-AI Traffic Analysis is a framework for capturing the encrypted network traffic of LLM inference and identifying which model produced it from that traffic alone. It runs each model in an isolated Docker container, sends it prompts, and records every streamed response as a PCAP.
+- **[Dec 2026]** Our paper is accepted at IEEE INFOCOM 2027! 🎉 The code, the [dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis) and the [project website](https://iqsec-lab.github.io/AI-Traffic-Analysis/) are now public. Read the paper [here](https://arxiv.org/abs/2609.31877).
 
-## Dataset
+**AI Traffic Analysis** is a framework for capturing the encrypted network traffic of LLM inference and identifying which model produced it from that traffic alone. It runs each model in an isolated Docker container, sends it prompts, and records every streamed response as a PCAP.
+
+<br />
+
+## I. Dataset
 
 The captured traffic is published on HuggingFace: [IQSeC-Lab/AI-Traffic-Analysis](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis).
 
 It holds the PCAP files captured with the code in this repository. Download the dataset to work with our captures; use this repository to collect new ones.
 
-## Repository Structure
+<br />
+
+## II. Repository Structure
 
 ```
 Ai-Traffic-Analysis/
@@ -100,7 +113,9 @@ Every experiment follows the same Docker-based isolation architecture:
 - **tcpdump sidecar**: Shares the inference container's network namespace via `--network container:`, captures all eth0 traffic
 - **Network**: `--internal` bridge — no outbound internet; model must be pre-downloaded on the host -->
 
-## Prerequisites
+<br />
+
+## III. Prerequisites
 
 - NVIDIA GPU with drivers + `nvidia-container-toolkit`
 - Docker (with GPU passthrough)
@@ -110,7 +125,9 @@ Every experiment follows the same Docker-based isolation architecture:
 - GPU memory for the weights: about 15 GB for `Qwen2.5-7B-Instruct`, 30 GB for `Qwen3-14B-Base`, and 60 GB for `Qwen3-14B-MegaScience` (stored in 32-bit, default in 3 and 4). When a model does not fit, part of it runs on the CPU, which changes the token timing
 - Disk: about 390 GB for all 19 models in `downloader.sh`
 
-## Quick Start
+<br />
+
+## IV. Quick Start
 
 ```bash
 # 1. Download a model. Each experiment reads ./models in its own folder
@@ -125,7 +142,9 @@ python3 main.py
 python3 main.py --prompt 1 --repeat 100
 ```
 
-## Output Format
+<br />
+
+## V. Output Format
 
 Each experiment produces:
 
@@ -151,7 +170,9 @@ The client emits one JSON line per prompt. Its `timing` list is what `-timing.js
 }
 ```
 
-## Configuration Reference
+<br />
+
+## VI. Configuration Reference
 
 All experiments share these variables (set at the top of each `main.py`):
 
@@ -169,16 +190,20 @@ Additional per-experiment variables:
 | -------------------- | -------------------- | ------------------------------------------------------ |
 | 3-Temperature-change | `TEMPERATURE`        | Sampling temperature (top of `inference_server.py`)    |
 
-## Reproducibility Notes
+<br />
+
+## VII. Reproducibility Notes
 
 - **Sampling is not seeded.** Responses, and therefore captures, differ between runs. Every repeat starts a fresh container, so a fixed seed would make all repeats of a prompt identical.
 - **Model commits** are pinned in `1-Model_downloader/downloader.sh`.
 - **Python packages and base images are not pinned.** Record the versions you used with `docker run --rm llm-toolbox-baseline pip freeze`.
 - **Running in parallel:** different experiments can run at the same time on different GPUs. Do not start the same experiment twice at once. Parallel runs still share the CPU, which can affect timing.
 
-## Citation
+<br />
 
-If you use this framework in your research,
+## VIII. Paper
+
+If you use AI Traffic Analysis or its dataset in your research, please cite our paper:
 
 ```BibTex
 @inproceedings{pouryousef2027largescale,
