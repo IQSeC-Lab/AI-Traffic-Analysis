@@ -1,60 +1,102 @@
-# 1-Model Downloader
+# 1-Model_downloader
 
-Scripts to download LLM models from HuggingFace to a local flat directory.
+Downloads LLM weights from HuggingFace to the host, so the inference containers can load them offline. The experiment containers have no internet access, so **a model must be downloaded before you run an experiment that uses it.**
 
-## Prerequisites
+| File                 | Purpose                                                        |
+| -------------------- | -------------------------------------------------------------- |
+| `downloader.py`      | Downloads **one** model. `--model` is required                 |
+| `downloader.sh`      | Downloads **all 19** models of the paper, each pinned to a commit |
+| `test_downloader.py` | Tests the check that skips models already downloaded           |
+
+<br />
+
+## I. Install
 
 ```bash
 pip install huggingface_hub
 ```
 
-## Usage
+<br />
 
-### Download a single model
+## II. Download one model (`downloader.py`)
+
+Each experiment reads the models from `./models` **inside its own folder**. Run the downloader from the experiment folder, not from `1-Model_downloader`:
 
 ```bash
-python downloader.py --model Qwen/Qwen2.5-7B-Instruct
+cd 2-Data-Collector
+python3 ../1-Model_downloader/downloader.py \
+  --model Qwen/Qwen2.5-7B-Instruct \
+  --revision a09a35458c702b33eeacc393d103063234e8bc28
 ```
 
-Output goes to `./models/Qwen-Qwen2.5-7B-Instruct/` in the current folder by default. Each experiment reads `./models` in its own folder, so run `python ../1-Model_downloader/downloader.py ...` from there, or pass `--output`.
+Running `python downloader.py` with no arguments fails with `error: the following arguments are required: --model`.
 
-### Download to a custom directory
+### Arguments
 
-```bash
-python downloader.py --model Qwen/Qwen2.5-7B-Instruct --output /path/to/models
-```
+| Argument     | Required | Default    | Description |
+| ------------ | -------- | ---------- | ----------- |
+| `--model`    | yes      | —          | HuggingFace model ID, `org/model-name`, e.g. `Qwen/Qwen2.5-7B-Instruct` |
+| `--output`   | no       | `./models` | Folder to save the model in, relative to where you run the command |
+| `--revision` | no       | latest     | Branch or commit hash. Use the commits below to get the weights we used |
+| `--token`    | no       | `HF_TOKEN` | HuggingFace token, only needed for gated models. You can set `export HF_TOKEN=hf_...` instead |
 
-### Download a specific revision (branch/commit)
+### Which model each experiment needs
 
-```bash
-python downloader.py --model Qwen/Qwen2.5-7B-Instruct --revision a09a35458c702b33eeacc393d103063234e8bc28
-```
+| Experiment             | Model (`--model`)                    | Commit (`--revision`)                      |
+| ---------------------- | ------------------------------------ | ------------------------------------------ |
+| `2-Data-Collector`     | `Qwen/Qwen2.5-7B-Instruct`           | `a09a35458c702b33eeacc393d103063234e8bc28` |
+| `3-Temperature-change` | `MegaScience/Qwen3-14B-MegaScience`  | `c368889e34dc2238a37277d96802326221441b2b` |
+| `4-Crafted-Prompts`    | `MegaScience/Qwen3-14B-MegaScience`  | `c368889e34dc2238a37277d96802326221441b2b` |
+| `5-Scalability`        | All 19 models, see section III       | listed in `downloader.sh`                  |
 
-### Authentication (gated models)
+The model an experiment uses is set by `MODEL` at the top of its `main.py`. If you change it, download that model too.
 
-```bash
-# Via flag
-python downloader.py --model meta-llama/Llama-3.1-8B --token hf_YOUR_TOKEN
+<br />
 
-# Via environment variable
-export HF_TOKEN=hf_YOUR_TOKEN
-python downloader.py --model meta-llama/Llama-3.1-8B
-```
-
-### Download all models at once
-
-Run it from the experiment that needs the models, because each experiment reads `./models` in its own folder:
+## III. Download all models (`downloader.sh`)
 
 ```bash
-cd ../5-Scalability
+cd 5-Scalability
 bash ../1-Model_downloader/downloader.sh
 ```
 
-This downloads the 19 models listed in `downloader.sh` (about 390 GB), each pinned to the commit that was current when the dataset was published. To add or remove models, edit the `ALL_MODELS` array in that file.
+This downloads the 19 models used in the paper, about **390 GB**, into `./models` of the current folder. Each is pinned to the commit that was current when we collected the dataset. It prints a summary of which models succeeded and which failed. To add or remove models, edit the `ALL_MODELS` list in `downloader.sh`.
 
-## How it works
+`0xA50C1A1/Qwen3-14B-Heretic` is not included: it is no longer public on HuggingFace.
 
-- Uses `huggingface_hub.snapshot_download()` with flat copies (no symlinks).
-- Skips non-PyTorch files (`.msgpack`, `.h5`, flax/tf weights).
-- Skips re-download if the target directory already has `config.json` and every weight file. `--revision` is ignored in that case.
-- Safe to re-run — resumes interrupted downloads automatically.
+<br />
+
+## IV. What gets saved
+
+Each model goes into its own folder under `--output`, named after the model ID with `/` replaced by `-`:
+
+```
+2-Data-Collector/
+└── models/
+    └── Qwen-Qwen2.5-7B-Instruct/
+        ├── config.json
+        ├── generation_config.json
+        ├── model-00001-of-00004.safetensors
+        ├── ...
+        ├── model-00004-of-00004.safetensors
+        ├── tokenizer.json
+        └── tokenizer_config.json
+```
+
+- Files are real copies, not links into the HuggingFace cache, so the folder can be mounted into Docker as is.
+- Only PyTorch weights are downloaded. TensorFlow and Flax files (`*.h5`, `*.msgpack`, `tf_model*`, `flax_model*`) are skipped.
+- The experiments mount `./models` read-only into the container at `/models`.
+
+<br />
+
+## V. Re-running and interrupted downloads
+
+- If the model folder already has `config.json` and every weight shard, the download is skipped. `--revision` is not checked in that case, so delete the folder to switch to another commit.
+- If a download stops halfway, run the same command again. It continues where it stopped.
+
+To test the skip check:
+
+```bash
+cd 1-Model_downloader
+python3 test_downloader.py   # prints "ok"
+```

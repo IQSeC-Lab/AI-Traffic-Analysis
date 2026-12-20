@@ -6,7 +6,7 @@
 set -euo pipefail
 
 # "<HuggingFace id> <commit>". The commits are the latest ones on each model's main
-# branch when the Zenodo dataset was published (2026-07-27).
+# branch when the dataset was collected (2026-07-27).
 # 0xA50C1A1/Qwen3-14B-Heretic is left out: it is not publicly available (2026-12).
 ALL_MODELS=(
     # ~3B

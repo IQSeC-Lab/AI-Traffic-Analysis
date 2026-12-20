@@ -38,10 +38,17 @@ Ai-Traffic-Analysis/
 
 ### 1-Model_downloader
 
-Downloads HuggingFace models to a local flat directory for offline use by the Docker-based inference containers.
+Downloads the model weights from HuggingFace before an experiment runs, because the experiment containers have no internet access. Run it from the experiment folder; the model is saved in that folder's `./models`. `--model` is required:
 
-- **`downloader.py`** — Downloads a single model via `huggingface_hub.snapshot_download()`
-- **`downloader.sh`** — Batch-downloads the target models, each pinned to a commit
+```bash
+cd 2-Data-Collector
+python3 ../1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct
+```
+
+- **`downloader.py`** — downloads one model
+- **`downloader.sh`** — downloads all 19 models of the paper (about 390 GB), each pinned to a commit
+
+See [1-Model_downloader/README.md](1-Model_downloader/README.md) for all arguments, the model each experiment needs, and what is saved.
 
 ### 2-Data-Collector
 
