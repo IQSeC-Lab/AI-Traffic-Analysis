@@ -27,14 +27,14 @@ It holds the PCAP files captured with the code in this repository. Download the 
 
 ## II. Repository Structure
 
-```
-Ai-Traffic-Analysis/
-├── 1-Model_downloader/     # HuggingFace model downloader
-├── 2-Data-Collector/       # Baseline traffic capture (60 prompts, 6 categories)
-├── 3-Temperature-change/   # Temperature-swept traffic capture
-├── 4-Crafted-Prompts/      # Prompts with added prefixes and suffixes (LLMmap-style probes)
-└── 5-Scalability/          # Accuracy as the number of models (classes) grows
-```
+<pre>
+AI-Traffic-Analysis/
+├── <a href="1-Model_downloader">1-Model_downloader/</a>     # HuggingFace model downloader
+├── <a href="2-Data-Collector">2-Data-Collector/</a>       # Baseline traffic capture (60 prompts, 6 categories)
+├── <a href="3-Temperature-change">3-Temperature-change/</a>   # Temperature-swept traffic capture
+├── <a href="4-Crafted-Prompts">4-Crafted-Prompts/</a>      # Prompts with added prefixes and suffixes (<a href="https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini">LLMmap</a>-style probes)
+└── <a href="5-Scalability">5-Scalability/</a>          # Accuracy as the number of models (classes) grows
+</pre>
 
 ### 1-Model_downloader
 
