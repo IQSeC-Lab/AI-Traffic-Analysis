@@ -1,0 +1,3 @@
+# Host-side Python packages. The inference containers install their own packages
+# when main.py builds the Docker image, so nothing else is needed here.
+huggingface_hub

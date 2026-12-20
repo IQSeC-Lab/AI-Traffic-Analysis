@@ -3,9 +3,12 @@
 Pre-download a HuggingFace model to a local flat directory on the HOST.
 Run this once before starting the experiment.
 
+Saves to <repo>/models/<org>-<name>, which every experiment reads,
+no matter which folder you run it from.
+
 Usage:
-    python downloader.py --model prithivMLmods/Evac-Opus-14B-Exp
-    python downloader.py --model prithivMLmods/Evac-Opus-14B-Exp --output ./models
+    python downloader.py --model Qwen/Qwen2.5-7B-Instruct
+    python downloader.py --model Qwen/Qwen2.5-7B-Instruct --output /data/models
 """
 
 import argparse
@@ -14,11 +17,14 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+# <repo>/models: the folder every experiment reads its models from
+DEFAULT_OUTPUT = Path(__file__).resolve().parent.parent / "models"
+
 
 def parse_args():
     ap = argparse.ArgumentParser(description="HuggingFace model downloader")
     ap.add_argument("--model",    required=True,         help="HF repo id, e.g. org/model-name")
-    ap.add_argument("--output",   default="./models",    help="Root dir to store models (default: ./models)")
+    ap.add_argument("--output",   default=str(DEFAULT_OUTPUT), help=f"Root dir to store models (default: {DEFAULT_OUTPUT})")
     ap.add_argument("--revision", default=None,          help="Branch / commit hash (default: main)") 
     # HERE YOU CAN ADD YOUR TOKEN OR JUST PASS IT AS A FLAG
     ap.add_argument("--token",    default="",          help="HF token (or set HF_TOKEN env var)")
@@ -53,7 +59,7 @@ def download(model_name: str, target: Path, revision: str, token: str):
     try:
         from huggingface_hub import snapshot_download
     except ImportError:
-        print("[downloader] huggingface_hub not installed. Run: pip install huggingface_hub")
+        print("[downloader] huggingface_hub is not installed. From the repo root, run: pip install -r requirements.txt")
         sys.exit(1)
 
     target.mkdir(parents=True, exist_ok=True)

@@ -60,10 +60,11 @@ SERVER_TIMEOUT = 900
 
 CAPTURES_DIR = Path("./captures")
 LOGS_DIR     = Path("./logs")
-MODELS_DIR   = Path("./models")
+# Shared by all experiments: <repo>/models, filled by 1-Model_downloader
+MODELS_DIR   = Path(__file__).resolve().parent.parent / "models"
 
 
-for d in (CAPTURES_DIR, LOGS_DIR, MODELS_DIR):
+for d in (CAPTURES_DIR, LOGS_DIR):
     d.mkdir(exist_ok=True)
 
 
@@ -427,7 +428,7 @@ def validate_model_dir():
     if not model_dir.exists():
         raise RuntimeError(
             f"[setup] Model directory not found: {model_dir}\n"
-            f"       Run: python3 ../1-Model_downloader/downloader.py --model {MODEL}"
+            f"       Run: python3 1-Model_downloader/downloader.py --model {MODEL}  (from the repo root)"
         )
     has_weights = (
         any(model_dir.glob("*.safetensors")) or

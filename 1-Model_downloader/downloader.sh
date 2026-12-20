@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Downloads every model of the paper into ./models of the CURRENT folder.
-# Each experiment reads ./models in its own folder, so run it from there:
-#   cd 5-Scalability && bash ../1-Model_downloader/downloader.sh
+# Downloads every model of the paper into <repo>/models, which all experiments read.
+# Run it from any folder:
+#   bash 1-Model_downloader/downloader.sh
 
 set -euo pipefail
 

@@ -33,16 +33,17 @@ AI-Traffic-Analysis/
 ├── <a href="2-Data-Collector">2-Data-Collector/</a>       # Baseline traffic capture (60 prompts, 6 categories)
 ├── <a href="3-Temperature-change">3-Temperature-change/</a>   # Temperature-swept traffic capture
 ├── <a href="4-Crafted-Prompts">4-Crafted-Prompts/</a>      # Prompts with added prefixes and suffixes (<a href="https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini">LLMmap</a>-style probes)
-└── <a href="5-Scalability">5-Scalability/</a>          # Accuracy as the number of models (classes) grows
+├── <a href="5-Scalability">5-Scalability/</a>          # Accuracy as the number of models (classes) grows
+├── models/                 # Downloaded model weights, shared by all experiments (created by the downloader)
+└── <a href="requirements.txt">requirements.txt</a>        # Host Python packages
 </pre>
 
 ### 1-Model_downloader
 
-Downloads the model weights from HuggingFace before an experiment runs, because the experiment containers have no internet access. Run it from the experiment folder; the model is saved in that folder's `./models`. `--model` is required:
+Downloads the model weights from HuggingFace into `models/` at the repo root, before an experiment runs. The experiment containers have no internet access, so they read the models from this folder. All experiments share it, so each model is downloaded once. `--model` is required:
 
 ```bash
-cd 2-Data-Collector
-python3 ../1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct
+python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct
 ```
 
 - **`downloader.py`** — downloads one model
@@ -105,7 +106,7 @@ Every experiment follows the same Docker-based isolation architecture:
 │          ──► docker run client-<model>   │               │
 │          ──► docker rm (all)            ─┘               │
 │                                                          │
-│  ./models/    (read-only bind mount)                     │
+│  ../models/   (shared, read-only bind mount)             │
 │  ./captures/  (PCAP output)                              │
 │  ./logs/      (prompts, responses, server logs)          │
 └─────────────────────────────────────────────────────────┘
@@ -127,7 +128,7 @@ Every experiment follows the same Docker-based isolation architecture:
 - NVIDIA GPU with drivers + `nvidia-container-toolkit`
 - Docker (with GPU passthrough)
 - Python 3.10+ on the host
-- `pip install huggingface_hub` (for model downloading)
+- Host Python packages: `pip install -r requirements.txt` (the containers install their own)
 - HuggingFace token for gated models (`HF_TOKEN` env var or `--token` flag)
 - GPU memory for the weights: about 15 GB for `Qwen2.5-7B-Instruct`, 30 GB for `Qwen3-14B-Base`, and 60 GB for `Qwen3-14B-MegaScience` (stored in 32-bit, default in 3 and 4). When a model does not fit, part of it runs on the CPU, which changes the token timing
 - Disk: about 390 GB for all 19 models in `downloader.sh`
@@ -137,15 +138,20 @@ Every experiment follows the same Docker-based isolation architecture:
 ## IV. Quick Start
 
 ```bash
-# 1. Download a model. Each experiment reads ./models in its own folder
-cd 2-Data-Collector
-python3 ../1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct \
+# 1. Clone the repo and install the host Python packages
+git clone https://github.com/IQSeC-Lab/AI-Traffic-Analysis.git
+cd AI-Traffic-Analysis
+pip install -r requirements.txt
+
+# 2. Download a model into models/ (shared by all experiments)
+python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct \
   --revision a09a35458c702b33eeacc393d103063234e8bc28
 
-# 2. Run the baseline experiment
+# 3. Run the baseline experiment
+cd 2-Data-Collector
 python3 main.py
 
-# 3. Run a single prompt 100 times
+# 4. Or run a single prompt 100 times
 python3 main.py --prompt 1 --repeat 100
 ```
 
@@ -153,13 +159,12 @@ python3 main.py --prompt 1 --repeat 100
 
 ## V. Output Format
 
-Each experiment produces:
+Each experiment writes these folders inside its own folder:
 
 | Directory   | Contents                                                             |
 | ----------- | -------------------------------------------------------------------- |
 | `captures/` | PCAP files — full eth0 traffic per prompt (`.pcap`)                  |
 | `logs/`     | Prompt text (`prompt_NN.txt`), model response + server logs (`.log`), timing (`-timing.json`) |
-| `models/`   | Pre-downloaded model weights (read-only bind mount)                  |
 
 Files are named `<model>-p<NN>`, where `NN` is the prompt number. With `--repeat` it is prompt × 1000 + iteration, so `p5012` is prompt 5, iteration 12. The Zenodo dataset uses different names: `M{model}-C{category}-P{prompt}-S{sample}.pcap`.
 

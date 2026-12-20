@@ -17,7 +17,7 @@ Orchestrates LLM inference traffic capture experiments within an isolated Docker
 - NVIDIA GPU with drivers
 - Docker with GPU access (`nvidia-container-toolkit`)
 - Python 3.10+ on the host
-- `pip install huggingface_hub` on the host (for model downloading)
+- Host Python packages: `pip install -r requirements.txt` from the repo root
 - HuggingFace token for gated models (set via `--token` flag or `HF_TOKEN` env var)
 
 ## Setup
@@ -29,7 +29,7 @@ python3 ../1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct \
   --revision a09a35458c702b33eeacc393d103063234e8bc28
 ```
 
-Weights are saved to `./models/<model-name>/`.
+Weights are saved to `models/<model-name>/` at the repo root, which all experiments share.
 
 **2. Run the experiment:**
 
@@ -95,7 +95,6 @@ Each run produces:
 ```
 captures/    # PCAP files (all eth0 traffic per inference container)
 logs/        # Prompt text, model response, server logs, and per-chunk timing
-models/      # Pre-downloaded model weights (read-only mount)
 ```
 
 ## Notes

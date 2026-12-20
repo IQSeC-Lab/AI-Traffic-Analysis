@@ -102,7 +102,6 @@ Sends each of the 10 prompts 10 times (configurable via `REPEATS` in `r1.py`).
 ```
 captures/    # PCAP files per prompt (all eth0 traffic)
 logs/        # Prompt text, model response, server logs, per-chunk timing
-models/      # Pre-downloaded model weights (read-only mount)
 ```
 
 ## Purpose

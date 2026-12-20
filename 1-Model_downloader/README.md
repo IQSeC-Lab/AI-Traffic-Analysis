@@ -1,6 +1,6 @@
 # 1-Model_downloader
 
-Downloads LLM weights from HuggingFace to the host, so the inference containers can load them offline. The experiment containers have no internet access, so **a model must be downloaded before you run an experiment that uses it.**
+Downloads LLM weights from HuggingFace into the shared `models/` folder at the repo root. The experiment containers have no internet access, so **a model must be downloaded before you run an experiment that uses it.** All experiments read from the same `models/` folder, so each model is downloaded only once.
 
 | File                 | Purpose                                                        |
 | -------------------- | -------------------------------------------------------------- |
@@ -12,22 +12,26 @@ Downloads LLM weights from HuggingFace to the host, so the inference containers 
 
 ## I. Install
 
+From the repo root:
+
 ```bash
-pip install huggingface_hub
+pip install -r requirements.txt
 ```
+
+Without it, the downloader stops with `huggingface_hub is not installed`.
 
 <br />
 
 ## II. Download one model (`downloader.py`)
 
-Each experiment reads the models from `./models` **inside its own folder**. Run the downloader from the experiment folder, not from `1-Model_downloader`:
-
 ```bash
-cd 2-Data-Collector
-python3 ../1-Model_downloader/downloader.py \
+cd 1-Model_downloader
+python3 downloader.py \
   --model Qwen/Qwen2.5-7B-Instruct \
   --revision a09a35458c702b33eeacc393d103063234e8bc28
 ```
+
+You can run it from any folder; the model always goes to `models/` at the repo root.
 
 Running `python downloader.py` with no arguments fails with `error: the following arguments are required: --model`.
 
@@ -36,7 +40,7 @@ Running `python downloader.py` with no arguments fails with `error: the followin
 | Argument     | Required | Default    | Description |
 | ------------ | -------- | ---------- | ----------- |
 | `--model`    | yes      | —          | HuggingFace model ID, `org/model-name`, e.g. `Qwen/Qwen2.5-7B-Instruct` |
-| `--output`   | no       | `./models` | Folder to save the model in, relative to where you run the command |
+| `--output`   | no       | `<repo>/models` | Folder to save the model in. Change it only if you also change `MODELS_DIR` in the experiments' `main.py` |
 | `--revision` | no       | latest     | Branch or commit hash. Use the commits below to get the weights we used |
 | `--token`    | no       | `HF_TOKEN` | HuggingFace token, only needed for gated models. You can set `export HF_TOKEN=hf_...` instead |
 
@@ -56,11 +60,10 @@ The model an experiment uses is set by `MODEL` at the top of its `main.py`. If y
 ## III. Download all models (`downloader.sh`)
 
 ```bash
-cd 5-Scalability
-bash ../1-Model_downloader/downloader.sh
+bash 1-Model_downloader/downloader.sh
 ```
 
-This downloads the 19 models used in the paper, about **390 GB**, into `./models` of the current folder. Each is pinned to the commit that was current when we collected the dataset. It prints a summary of which models succeeded and which failed. To add or remove models, edit the `ALL_MODELS` list in `downloader.sh`.
+This downloads the 19 models used in the paper, about **390 GB**, into `models/` at the repo root. Each is pinned to the commit that was current when we collected the dataset. It prints a summary of which models succeeded and which failed. To add or remove models, edit the `ALL_MODELS` list in `downloader.sh`.
 
 `0xA50C1A1/Qwen3-14B-Heretic` is not included: it is no longer public on HuggingFace.
 
@@ -68,10 +71,10 @@ This downloads the 19 models used in the paper, about **390 GB**, into `./models
 
 ## IV. What gets saved
 
-Each model goes into its own folder under `--output`, named after the model ID with `/` replaced by `-`:
+Each model goes into its own folder under `models/`, named after the model ID with `/` replaced by `-`:
 
 ```
-2-Data-Collector/
+AI-Traffic-Analysis/
 └── models/
     └── Qwen-Qwen2.5-7B-Instruct/
         ├── config.json
@@ -85,7 +88,7 @@ Each model goes into its own folder under `--output`, named after the model ID w
 
 - Files are real copies, not links into the HuggingFace cache, so the folder can be mounted into Docker as is.
 - Only PyTorch weights are downloaded. TensorFlow and Flax files (`*.h5`, `*.msgpack`, `tf_model*`, `flax_model*`) are skipped.
-- The experiments mount `./models` read-only into the container at `/models`.
+- Every experiment mounts this `models/` folder read-only into its container at `/models`.
 
 <br />
 

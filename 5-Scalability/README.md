@@ -131,7 +131,6 @@ mv logs logs-qwen25-7b
 ```
 captures/    # PCAP files per prompt (all eth0 traffic)
 logs/        # Prompt text, model response, server logs, per-chunk timing
-models/      # Pre-downloaded model weights (read-only mount)
 ```
 
 ## What to Compare Across Models

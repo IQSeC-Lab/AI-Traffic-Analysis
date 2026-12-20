@@ -53,7 +53,7 @@ Edit the top of `main.py`:
 ## Usage
 
 ```bash
-# Download the default model into ./models (once)
+# Download the default model into the shared models/ folder (once)
 python3 ../1-Model_downloader/downloader.py --model MegaScience/Qwen3-14B-MegaScience \
   --revision c368889e34dc2238a37277d96802326221441b2b
 
@@ -86,7 +86,6 @@ Same as 2-Data-Collector:
 ```
 captures/    # PCAP files per prompt
 logs/        # Prompt text, model response, server logs, and per-chunk timing
-models/      # Pre-downloaded model weights (read-only mount)
 ```
 
 ## Notes
