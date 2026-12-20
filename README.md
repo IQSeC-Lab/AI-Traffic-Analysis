@@ -1,7 +1,10 @@
-# A Large-Scale Benchmark and Risk Assessment of Network Traffic Analysis on Cloud LLM Services
-This repository contains the code for our paper *A Large-Scale Benchmark and Risk Assessment of Network Traffic Analysis on Cloud LLM Services*, published at IEEE INFOCOM 2027. See [Citation](#citation) to cite it.
+<p align="center">
+  <img src="assets/logo.png" alt="AI Traffic Analysis: Encrypted LLM Traffic Benchmark" width="60%">
+</p>
 
-The code runs LLMs in isolated Docker containers, sends them prompts, and records the network traffic of each streamed response. We use these captures to study whether an LLM can be identified from its encrypted network traffic alone.
+**Paper:** *A Large-Scale Benchmark and Risk Assessment of Network Traffic Analysis on Cloud LLM Services* (IEEE INFOCOM 2027)
+
+AI Traffic Analysis is a framework for capturing the encrypted network traffic of LLM inference and identifying which model produced it from that traffic alone. It runs each model in an isolated Docker container, sends it prompts, and records every streamed response as a PCAP.
 
 ## Dataset
 
