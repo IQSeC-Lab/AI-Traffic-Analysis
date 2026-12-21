@@ -47,7 +47,7 @@ Edit the top of `main.py`:
 | ---------------- | -------------------------- | ---------------------------------- |
 | `MODEL`          | `Qwen/Qwen2.5-7B-Instruct` | HuggingFace model ID              |
 | `DOCKER_NETWORK` | `llm-net1`                 | Isolated Docker bridge network     |
-| `GPU_DEVICE`     | `device=0`                 | GPU device for Docker              |
+| `GPU_DEVICE`     | `device=0`                 | GPU device for Docker. `None` runs on the CPU, for testing only (see the main README) |
 | `MAX_TOKENS`     | `2048`                     | Max generated tokens               |
 | `SERVER_TIMEOUT` | `900`                      | Inference server timeout (seconds) |
 

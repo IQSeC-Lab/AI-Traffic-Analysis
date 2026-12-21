@@ -23,6 +23,7 @@ os.environ["CUDA_VISIBLE_DEVICES"] = "1"
 import argparse
 import json
 import subprocess
+import sys
 import textwrap
 import time
 from pathlib import Path
@@ -54,7 +55,8 @@ MODEL = "MegaScience/Qwen3-14B-MegaScience"
 # Names this experiment's image and containers, so experiments can run side by side
 STAGE          = "crafted"
 DOCKER_NETWORK = "llm-net-cfpp"
-GPU_DEVICE     = "device=1"
+GPU_DEVICE     = "device=1"   # None = no GPU, run on the CPU (slow; for testing on e.g. a Mac)
+GPU_FLAG       = f"--gpus \"{GPU_DEVICE}\" " if GPU_DEVICE else ""
 INFERENCE_PORT = 8000
 MAX_TOKENS     = 2048
 SERVER_TIMEOUT = 900
@@ -283,7 +285,7 @@ def validate_model_dir():
     if not has_weights:
         raise RuntimeError(
             f"[setup] Model directory has no weight files: {model_dir}\n"
-            f"       Re-run: python3 ../1-Model_downloader/downloader.py --model {MODEL}"
+            f"       Re-run: python3 1-Model_downloader/downloader.py --model {MODEL}  (from the repo root)"
         )
     log(f"[setup] ✓ Model directory valid: {model_dir}")
 
@@ -299,7 +301,7 @@ def start_inference() -> str:
     cmd = (
         f"docker run -d --name {cname} "
         f"--network {DOCKER_NETWORK} --network-alias {INFERENCE_HOST} "
-        f"--gpus \"{GPU_DEVICE}\" "
+        f"{GPU_FLAG}"
         f"-v \"{MODELS_ABS}:/models:ro\" "
         f"-e HF_HUB_OFFLINE=1 "
         f"-e TRANSFORMERS_OFFLINE=1 "
@@ -545,7 +547,7 @@ Examples:
     log("LLM Traffic Capture — Isolated Docker Network")
     log(f"Model   : {MODEL}")
     log(f"Network : {DOCKER_NETWORK}  (--internal bridge, no internet routing)")
-    log(f"GPU     : {GPU_DEVICE}")
+    log(f"GPU     : {GPU_DEVICE or 'none (CPU only)'}")
     log("=" * 60)
 
     validate_model_dir()
@@ -568,4 +570,9 @@ Examples:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except RuntimeError as e:
+        # Setup and Docker errors: show the message, not a traceback
+        print(f"\n{e}", file=sys.stderr)
+        sys.exit(1)

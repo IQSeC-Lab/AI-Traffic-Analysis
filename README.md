@@ -180,6 +180,28 @@ python3 main.py                            # all 60 prompts
 python3 main.py --prompt 1 --repeat 100    # or one prompt 100 times
 ```
 
+### Testing without a GPU
+
+To check that the pipeline runs before using a GPU machine, for example on a laptop with Docker Desktop, run a small model on the CPU:
+
+```bash
+python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct   # about 1 GB
+```
+
+Then set these two lines at the top of the experiment's `main.py`, and run one prompt once:
+
+```python
+MODEL      = "Qwen/Qwen2.5-0.5B-Instruct"
+GPU_DEVICE = None    # no GPU: run on the CPU
+```
+
+```bash
+cd 2-Data-Collector
+python3 main.py --prompt 1 --repeat 1
+```
+
+This tests the Docker setup, the traffic capture and the outputs. The token timing on a CPU is very different from a GPU, so do not use these captures as data.
+
 <br />
 
 ## V. Output Format
@@ -217,7 +239,7 @@ All experiments share these variables (set at the top of each `main.py`):
 | ---------------- | -------------------------------------- |
 | `MODEL`          | HuggingFace model ID                   |
 | `DOCKER_NETWORK` | Isolated Docker bridge network name    |
-| `GPU_DEVICE`     | GPU device for Docker (`device=0`; `device=1` in 4-Crafted-Prompts) |
+| `GPU_DEVICE`     | GPU device for Docker (`device=0`; `device=1` in 4-Crafted-Prompts). `None` runs on the CPU, for testing only |
 | `MAX_TOKENS`     | Max tokens to generate (default: 2048) |
 | `INFERENCE_PORT` | FastAPI server port (default: 8000)    |
 
