@@ -10,6 +10,8 @@ The published dataset covers temperatures `0.3`, `0.5` and `0.7`.
 
 Exactly as in 2-Data-Collector: for each prompt, a fresh **model container**, a **`tcpdump` container** that records its traffic, and a **client container** that sends the prompt, all on an isolated Docker network (`llm-net-temp`, no internet access). `main.py` passes `--temperature` to the model server, which samples every token at that temperature.
 
+The model is found the same way as in 2-Data-Collector (see [Where the model comes from](../2-Data-Collector/README.md#where-the-model-comes-from)): download it with [1-Model_downloader](../1-Model_downloader/README.md), then run `main.py` with the same `--model`. Without `--model`, it uses `MegaScience/Qwen3-14B-MegaScience`, so that model must be downloaded.
+
 <br />
 
 ## II. What you need

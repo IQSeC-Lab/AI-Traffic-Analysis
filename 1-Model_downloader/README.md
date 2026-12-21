@@ -94,7 +94,31 @@ AI-Traffic-Analysis/
 
 <br />
 
-## V. Re-running and interrupted downloads
+## V. How the experiments find the model
+
+You never set a path. The link between the downloader and an experiment is the **model ID**: give the experiment the same `--model` you downloaded, and both turn it into the same folder name (`/` becomes `-`).
+
+```
+1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct
+        │  saves to
+        ▼
+<repo>/models/Qwen-Qwen2.5-0.5B-Instruct/
+        ▲
+        │  main.py --model Qwen/Qwen2.5-0.5B-Instruct looks for this folder,
+        │  mounts <repo>/models into the model container as /models (read-only),
+        │  and starts the model server with --model-path /models/Qwen-Qwen2.5-0.5B-Instruct
+        ▼
+model container: inference_server.py loads the model from /models, offline,
+                 on the GPU (or the CPU with --cpu), and serves it on port 8000
+```
+
+- If you run an experiment without `--model`, it uses its default model (for example `Qwen/Qwen2.5-7B-Instruct` in 2-Data-Collector). That model must be downloaded too.
+- If the folder is missing, the experiment stops with `Model directory not found` and prints the download command.
+- The model containers have no internet access, so an experiment never downloads a model itself.
+
+<br />
+
+## VI. Re-running and interrupted downloads
 
 - If the model folder already has `config.json` and every weight shard, the download is skipped. `--revision` is not checked in that case, so delete the folder to switch to another commit.
 - If a download stops halfway, run the same command again. It continues where it stopped.

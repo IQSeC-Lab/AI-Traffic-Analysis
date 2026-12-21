@@ -15,6 +15,26 @@ Everything runs in Docker containers on one isolated Docker network (`llm-net1`,
 
 Each prompt gets a new model container, so no state carries over from one prompt to the next.
 
+### Where the model comes from
+
+The model must be downloaded first with [1-Model_downloader](../1-Model_downloader/README.md); you never set a path. The link is the **model ID**: run `main.py` with the same `--model` you downloaded, and both turn it into the same folder name (`/` becomes `-`):
+
+```
+1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct
+        │  saves to
+        ▼
+<repo>/models/Qwen-Qwen2.5-0.5B-Instruct/
+        ▲
+        │  main.py --model Qwen/Qwen2.5-0.5B-Instruct looks for this folder,
+        │  mounts <repo>/models into the model container as /models (read-only),
+        │  and starts the model server with --model-path /models/Qwen-Qwen2.5-0.5B-Instruct
+        ▼
+model container: inference_server.py loads the model from /models, offline,
+                 on the GPU (or the CPU with --cpu), and serves it on port 8000
+```
+
+Without `--model`, `main.py` uses `Qwen/Qwen2.5-7B-Instruct`, so that model must be downloaded. If the folder is missing, the run stops with `Model directory not found` and prints the download command.
+
 <br />
 
 ## II. What you need
