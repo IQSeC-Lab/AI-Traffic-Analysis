@@ -154,8 +154,10 @@ cd AI-Traffic-Analysis
 
 **2. Check your Python version**
 
+Must be 3.10 or newer:
+
 ```bash
-python3 --version   # must be 3.10 or newer
+python3 --version
 ```
 
 If it is older, install a newer Python. On an HPC cluster, load one with `module load` (list the available versions with `module spider Python`).
@@ -184,8 +186,18 @@ python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct \
 
 ```bash
 cd 2-Data-Collector
-python3 main.py                            # all 60 prompts
-python3 main.py --prompt 1 --repeat 100    # or one prompt 100 times
+```
+
+All 60 prompts:
+
+```bash
+python3 main.py
+```
+
+Or one prompt 100 times:
+
+```bash
+python3 main.py --prompt 1 --repeat 100
 ```
 
 **6. Check the output**
@@ -204,8 +216,10 @@ To check that the pipeline runs before using a GPU machine, for example on a lap
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), start it, and wait until it reports that it is running. Check with `docker info`.
 2. Download a small model:
 
+About 1 GB:
+
 ```bash
-python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct   # about 1 GB
+python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct
 ```
 
 3. Run one prompt once on the CPU:
@@ -250,8 +264,10 @@ The client emits one JSON line per prompt. Its `timing` list is what `-timing.js
 
 After a run, check that every capture was saved correctly:
 
+Or any other experiment folder:
+
 ```bash
-python3 check_output.py 2-Data-Collector     # or any other experiment folder
+python3 check_output.py 2-Data-Collector
 ```
 
 For each PCAP in `captures/`, it checks that:
@@ -320,6 +336,8 @@ The `r1.py` batch scripts accept `--model`, `--gpu` and `--cpu` too, and pass th
 | `Docker is not installed` / `docker: command not found` | Install Docker. HPC clusters without Docker are not supported |
 | `Docker is installed but not running` | Start Docker Desktop (macOS/Windows) or `sudo systemctl start docker` (Linux), then check with `docker info` |
 | `Your user is not allowed to use Docker` | On Linux: `sudo usermod -aG docker $USER`, then log out and back in |
+| `captures/ already holds N of the captures this run would write` | 3-Temperature-change does not overwrite earlier captures, because the temperature is not in the file names. Move them away first: `mv captures captures-previous && mv logs logs-previous` |
+| `zsh: command not found: #`, or a script gets unexpected arguments | Your shell (zsh, the macOS default) does not accept `#` comments in pasted commands. The commands in these READMEs have no comments; copy only the command lines |
 | `FAIL` from `check_output.py` | Look at the `✗` lines. `did not end with [DONE]`: the capture stopped before the answer finished, often a server timeout; run that prompt again. `missing` log files: the run was interrupted |
 | `could not select device driver "" with capabilities: [[gpu]]` | Docker cannot see an NVIDIA GPU. Install `nvidia-container-toolkit`, or use `--cpu` for a test run |
 

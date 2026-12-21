@@ -127,5 +127,10 @@ To test the skip check:
 
 ```bash
 cd 1-Model_downloader
-python3 test_downloader.py   # prints "ok"
+```
+
+Prints "ok":
+
+```bash
+python3 test_downloader.py
 ```

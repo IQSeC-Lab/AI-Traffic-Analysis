@@ -34,18 +34,35 @@ If the model does not fit in GPU memory, part of it runs on the CPU, which chang
 
 From the repo root, with your virtual environment active:
 
+**1.** Download the model (once):
+
 ```bash
-# 1. Download the model (once)
 python3 1-Model_downloader/downloader.py --model MegaScience/Qwen3-14B-MegaScience \
   --revision c368889e34dc2238a37277d96802326221441b2b
+```
 
-# 2. Check that Docker can see the GPU; this should print your GPU
+**2.** Check that Docker can see the GPU; this should print your GPU:
+
+```bash
 docker run --rm --gpus all ubuntu nvidia-smi
+```
 
-# 3. Run the experiment at one temperature, from inside this folder
+**3.** Run the experiment at one temperature, from inside this folder:
+
+```bash
 cd 3-Temperature-change
-python3 main.py --temperature 0.3                              # all 60 prompts once
-python3 main.py --temperature 0.3 --prompt 1 --repeat 100      # prompt 1, 100 times
+```
+
+All 60 prompts once:
+
+```bash
+python3 main.py --temperature 0.3
+```
+
+Prompt 1, 100 times:
+
+```bash
+python3 main.py --temperature 0.3 --prompt 1 --repeat 100
 ```
 
 ### Several temperatures
@@ -67,14 +84,21 @@ mv captures captures-temp0.7 && mv logs logs-temp0.7
 
 ## IV. Run on a CPU (testing)
 
+**1.** Start Docker Desktop (macOS/Windows) and check it is running:
+
 ```bash
-# 1. Start Docker Desktop (macOS/Windows) and check it is running
 docker info
+```
 
-# 2. Download the small model (once), from the repo root
+**2.** Download the small model (once), from the repo root:
+
+```bash
 python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct
+```
 
-# 3. Run one prompt once at temperature 0.3, from inside this folder
+**3.** Run one prompt once at temperature 0.3, from inside this folder:
+
+```bash
 cd 3-Temperature-change
 python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu --temperature 0.3 --prompt 1 --repeat 1
 ```
@@ -95,6 +119,36 @@ Temp    : 0.3
 ```
 
 The rest looks like a [2-Data-Collector run](../2-Data-Collector/README.md#v-what-a-run-looks-like). See [Troubleshooting](../README.md#viii-troubleshooting) in the main README for every error and its fix.
+
+### Checking that the temperature is applied
+
+**1. The server got the value.** The model server writes its temperature into the log of every run:
+
+```bash
+grep "Temperature" logs/*.log
+```
+
+It should print `[server] Temperature: 0.3`, or the value you passed.
+
+**2. The value changes the answers.** Each repeat starts a fresh model container. At temperature `0`, the model always picks the most likely word, so two runs of a prompt give **identical** answers. At a high temperature, they give **different** answers. Start with empty `captures/` and `logs/` folders, because `main.py` will not overwrite earlier captures.
+
+Temperature 0, two runs of prompt 1, then compare the answers:
+
+```bash
+python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu --temperature 0 -p 1 -r 2
+diff <(sed -n '/^OUTPUT:/,/^SERVER LOGS:/p' logs/*-p1001.log) <(sed -n '/^OUTPUT:/,/^SERVER LOGS:/p' logs/*-p1002.log) && echo IDENTICAL
+mv captures captures-t0 && mv logs logs-t0
+```
+
+Temperature 1.5, the same:
+
+```bash
+python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu --temperature 1.5 -p 1 -r 2
+diff <(sed -n '/^OUTPUT:/,/^SERVER LOGS:/p' logs/*-p1001.log) <(sed -n '/^OUTPUT:/,/^SERVER LOGS:/p' logs/*-p1002.log) > /dev/null || echo DIFFERENT
+mv captures captures-t1.5 && mv logs logs-t1.5
+```
+
+Expected: `IDENTICAL`, then `DIFFERENT`. On the CPU, the four runs take about 5–12 minutes.
 
 <br />
 

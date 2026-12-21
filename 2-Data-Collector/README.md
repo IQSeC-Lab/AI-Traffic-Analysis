@@ -59,33 +59,62 @@ HPC clusters that have no Docker (only Apptainer/Singularity) are not supported.
 
 From the repo root, with your virtual environment active:
 
+**1.** Download the model (once):
+
 ```bash
-# 1. Download the model (once)
 python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct \
   --revision a09a35458c702b33eeacc393d103063234e8bc28
+```
 
-# 2. Check that Docker can see the GPU; this should print your GPU
+**2.** Check that Docker can see the GPU; this should print your GPU:
+
+```bash
 docker run --rm --gpus all ubuntu nvidia-smi
+```
 
-# 3. Run the experiment, from inside this folder
+**3.** Run the experiment, from inside this folder:
+
+```bash
 cd 2-Data-Collector
-python3 main.py                            # all 60 prompts once
-python3 main.py --prompt 1 --repeat 100    # prompt 1, 100 times
-python3 main.py --gpu 1                    # use the second GPU
+```
+
+All 60 prompts once:
+
+```bash
+python3 main.py
+```
+
+Prompt 1, 100 times:
+
+```bash
+python3 main.py --prompt 1 --repeat 100
+```
+
+Use the second GPU:
+
+```bash
+python3 main.py --gpu 1
 ```
 
 <br />
 
 ## IV. Run on a CPU (testing)
 
+**1.** Start Docker Desktop (macOS/Windows) and check it is running:
+
 ```bash
-# 1. Start Docker Desktop (macOS/Windows) and check it is running
 docker info
+```
 
-# 2. Download the small model (once), from the repo root
+**2.** Download the small model (once), from the repo root:
+
+```bash
 python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct
+```
 
-# 3. Run one prompt once, from inside this folder
+**3.** Run one prompt once, from inside this folder:
+
+```bash
 cd 2-Data-Collector
 python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu --prompt 1 --repeat 1
 ```

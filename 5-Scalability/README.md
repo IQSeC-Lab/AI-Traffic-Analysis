@@ -52,11 +52,15 @@ Using the same prompts across models is critical — it isolates the model as th
 - Python 3.10+ on the host
 - **All target models pre-downloaded** via `1-Model_downloader`:
 
-```bash
-# All 19 public models at their pinned commits, about 390 GB
-bash ../1-Model_downloader/downloader.sh
+All 19 public models at their pinned commits, about 390 GB:
 
-# Or only the default one
+```bash
+bash ../1-Model_downloader/downloader.sh
+```
+
+Or only the default one:
+
+```bash
 python3 ../1-Model_downloader/downloader.py --model Intel/neural-chat-7b-v3-3 \
   --revision 7506dfc5fb325a8a8e0c4f9a6a001671833e5b8e
 ```
@@ -114,8 +118,9 @@ For each model:
 
 Example:
 
+Rename output dirs between runs to keep each model separate:
+
 ```bash
-# Rename output dirs between runs to keep each model separate
 python3 main.py --model Intel/neural-chat-7b-v3-3
 mv captures captures-intel-neural-chat
 mv logs logs-intel-neural-chat
