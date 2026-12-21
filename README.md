@@ -54,11 +54,15 @@ See [1-Model_downloader/README.md](1-Model_downloader/README.md) for all argumen
 
 ### 2-Data-Collector
 
-Baseline experiment: captures streaming traffic for **60 prompts** across 6 categories (text summarization, code generation, mathematical reasoning, adversarial/malware, logical puzzles, technical explanation). Each prompt is sent to a fresh inference container, and all eth0 traffic is captured via a tcpdump sidecar.
+Baseline experiment: captures streaming traffic for **60 prompts** across 6 categories (text summarization, code generation, mathematical reasoning, adversarial/malware, logical puzzles, technical explanation). For each prompt, it starts a fresh model container, records its traffic with a `tcpdump` container, and sends the prompt from a client container, all on an isolated Docker network.
 
+- **GPU run (for data):** needs Docker and an NVIDIA GPU with `nvidia-container-toolkit`. Default model: `Qwen/Qwen2.5-7B-Instruct`
+- **CPU run (for testing only):** needs only Docker, e.g. Docker Desktop on a laptop. Use a small model with `--model Qwen/Qwen2.5-0.5B-Instruct --cpu`
+- Saves one PCAP per prompt in `captures/`, and the prompt, answer and timing in `logs/`; check them with `check_output.py`
 - Prompts are sourced from MMLU, LLMmap, and custom adversarial benchmarks
-- Default model: `Qwen/Qwen2.5-7B-Instruct`
-- Supports repeated-prompt mode (`-p N -r 100`) for statistical sampling
+- Repeated-prompt mode (`-p N -r 100`) runs one prompt many times
+
+See [2-Data-Collector/README.md](2-Data-Collector/README.md) for the full guide: requirements, step-by-step GPU and CPU runs, what a run looks like, and the output files.
 
 ### 3-Temperature-change
 
