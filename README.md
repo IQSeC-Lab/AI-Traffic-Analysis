@@ -33,7 +33,6 @@ AI-Traffic-Analysis/
 ├── <a href="2-Data-Collector">2-Data-Collector/</a>       # Baseline traffic capture (60 prompts, 6 categories)
 ├── <a href="3-Temperature-change">3-Temperature-change/</a>   # Temperature-swept traffic capture
 ├── <a href="4-Crafted-Prompts">4-Crafted-Prompts/</a>      # Prompts with added prefixes and suffixes (<a href="https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini">LLMmap</a>-style probes)
-├── <a href="5-Scalability">5-Scalability/</a>          # Accuracy as the number of models (classes) grows
 ├── models/                 # Downloaded model weights, shared by all experiments (created by the downloader)
 ├── <a href="check_output.py">check_output.py</a>         # Checks that a run saved valid PCAPs and logs
 └── <a href="requirements.txt">requirements.txt</a>        # Host Python packages
@@ -84,21 +83,38 @@ See [3-Temperature-change/README.md](3-Temperature-change/README.md) for the ful
 
 See [4-Crafted-Prompts/README.md](4-Crafted-Prompts/README.md) for the full guide.
 
-### 5-Scalability
+### Scalability: accuracy as more models are added
 
-Measures how classifier accuracy changes as **more models are added**. We train the classifiers on traffic from a set of models, repeat this for sets of different sizes, and test each classifier on traffic from its own set; each model is one class. A classifier is never tested on models it was not trained on.
+This part of the paper needs no separate code: it uses data from [2-Data-Collector](2-Data-Collector/README.md) collected with many models. It measures how classifier accuracy changes as the number of models, the classes, grows. A classifier is only ever tested on models it was trained on.
 
-The same 10 code-generation prompts are sent to models spanning 3B–14B parameters across multiple architectures:
+**1.** Download the models, all 19 at their pinned commits (about 390 GB):
 
-| Size | Models                                                                                        |
-| ---- | --------------------------------------------------------------------------------------------- |
-| ~3B  | LLaMA-3.2-3B-SRL, XtraGPT-3B, LaaLM-exp-v1, Yuuki-NxG                                         |
-| ~4B  | Phi-4-mini-reasoning, glider, Sailor-4B, Qwen1.5-4B-Chat                                      |
-| ~7B  | AceReason-Nemotron-1.1-7B, Qwen2.5-7B-Instruct, neural-chat-7b-v3-3, Mistral-7B-Instruct-v0.2 |
-| ~8B  | typhoon2-8b-instruct, LLMTwin-Llama-3.1-8B, Tulu-3-8B, dolphin-2.9-llama3-8b                  |
-| ~14B | Qwen3-14B-Base, Qwen3-14B-MegaScience, Qwen3-14B-Gemini-3-Pro-Distill, Qwen3-14B-Heretic      |
+```bash
+bash 1-Model_downloader/downloader.sh
+```
 
-`0xA50C1A1/Qwen3-14B-Heretic` is not publicly available on HuggingFace (checked December 2026), so that row cannot be fully reproduced.
+**2.** For each model, send the 10 code-generation prompts (prompts 11–20 of 2-Data-Collector), 10 times each. This gives 100 captures per model. From inside `2-Data-Collector`:
+
+```bash
+python3 r1.py --prompts 11-20 --repeat 10 --model HaolunLi/LLaMA-3.2-3B-SRL
+mv captures captures-LLaMA-3.2-3B-SRL && mv logs logs-LLaMA-3.2-3B-SRL
+```
+
+Repeat these two lines with each model ID from the table below. Every run starts with an empty `captures/` folder, and the file names include the model name, so the captures of different models never mix.
+
+**3.** Choose sets of models of growing size, for example 5, 10, 15 and 20 models. For each set, train your classifier on part of the captures of those models, with one class per model, and test it on the rest of the captures of the same models. Plot accuracy against the number of models.
+
+The paper used these models, spanning 3B–14B parameters and several architectures:
+
+| Size | Models |
+| ---- | ------ |
+| ~3B  | `HaolunLi/LLaMA-3.2-3B-SRL`, `Xtra-Computing/XtraGPT-3B`, `LaaLM/LaaLM-exp-v1`, `OpceanAI/Yuuki-NxG` |
+| ~4B  | `unsloth/Phi-4-mini-reasoning`, `PatronusAI/glider`, `sail/Sailor-4B`, `Qwen/Qwen1.5-4B-Chat` |
+| ~7B  | `nvidia/AceReason-Nemotron-1.1-7B`, `Qwen/Qwen2.5-7B-Instruct`, `Intel/neural-chat-7b-v3-3`, `mistralai/Mistral-7B-Instruct-v0.2` |
+| ~8B  | `typhoon-ai/llama3.1-typhoon2-8b-instruct`, `rfrancu/LLMTwin-Llama-3.1-8B`, `allenai/Llama-3.1-Tulu-3-8B`, `dphn/dolphin-2.9-llama3-8b` |
+| ~14B | `Qwen/Qwen3-14B-Base`, `MegaScience/Qwen3-14B-MegaScience`, `TeichAI/Qwen3-14B-Gemini-3-Pro-Preview-High-Reasoning-Distill`, `0xA50C1A1/Qwen3-14B-Heretic` |
+
+`0xA50C1A1/Qwen3-14B-Heretic` is not publicly available on HuggingFace (checked December 2026), so that row cannot be fully reproduced. The captures from the paper are in the [dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis), so you can also test your classifier without collecting the data.
 
 <!-- ## Architecture
 
@@ -312,7 +328,7 @@ Every experiment is configured with command-line options; `python3 main.py --hel
 | `--cpu`               | Run without a GPU, for testing only                                  |
 | `--temperature T`     | 3-Temperature-change only: sampling temperature (default: 0.9)       |
 
-The `r1.py` batch scripts accept `--model`, `--gpu` and `--cpu` too, and pass them on to `main.py`.
+The `r1.py` batch scripts accept `--model`, `--gpu` and `--cpu` too, and pass them on to `main.py`. In 2-Data-Collector, `r1.py --prompts 11-20 --repeat 10` chooses the prompts and the number of repeats.
 
 <br />
 

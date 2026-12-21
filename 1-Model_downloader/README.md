@@ -53,9 +53,9 @@ Running `python downloader.py` with no arguments fails with `error: the followin
 | `2-Data-Collector`     | `Qwen/Qwen2.5-7B-Instruct`           | `a09a35458c702b33eeacc393d103063234e8bc28` |
 | `3-Temperature-change` | `MegaScience/Qwen3-14B-MegaScience`  | `c368889e34dc2238a37277d96802326221441b2b` |
 | `4-Crafted-Prompts`    | `MegaScience/Qwen3-14B-MegaScience`  | `c368889e34dc2238a37277d96802326221441b2b` |
-| `5-Scalability`        | All 19 models, see section III       | listed in `downloader.sh`                  |
+| Scalability ([main README](../README.md#scalability-accuracy-as-more-models-are-added)) | All 19 models, see section III | listed in `downloader.sh`                  |
 
-The model an experiment uses is set by `MODEL` at the top of its `main.py`. If you change it, download that model too.
+These are the models each experiment uses by default. To run an experiment with another model, pass `--model <ID>` to its `main.py`, and download that model first.
 
 <br />
 

@@ -182,7 +182,18 @@ It checks that each PCAP is valid and holds the complete streamed answer, and th
 | `--gpu N` | GPU to use (default: `0`) |
 | `--cpu` | Run without a GPU, for testing only |
 
-`r1.py` runs prompts 31–60, 100 times each, and accepts the same `--model`, `--gpu` and `--cpu` options.
+`r1.py` runs a range of prompts, each several times. It passes `--model`, `--gpu` and `--cpu` on to `main.py`.
+
+| Option | Description |
+| ------ | ----------- |
+| `--prompts FIRST-LAST` | Prompts to run, e.g. `11-20` (default: `1-60`) |
+| `--repeat N` | Times to run each prompt (default: 100) |
+
+Code-generation prompts, 10 times each, with one model:
+
+```bash
+python3 r1.py --prompts 11-20 --repeat 10 --model Qwen/Qwen2.5-7B-Instruct
+```
 
 <br />
 
@@ -206,5 +217,5 @@ It checks that each PCAP is valid and holds the complete streamed answer, and th
 | `main.py`             | Runs the experiment: builds the image, creates the network, starts the containers, saves the outputs |
 | `inference_server.py` | Model server: loads the model and streams the answer (runs in the model container) |
 | `client.py`           | Sends the prompt and records when each chunk of the answer arrives (runs in the client container) |
-| `r1.py`               | Batch runner for a range of prompts                                       |
+| `r1.py`               | Runs a range of prompts, each several times (`--prompts`, `--repeat`)    |
 | `Dockerfile.llmtool`  | Written by `main.py` on each run; builds the `llm-toolbox-baseline` image |
