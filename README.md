@@ -76,12 +76,13 @@ See [3-Temperature-change/README.md](3-Temperature-change/README.md) for the ful
 
 ### 4-Crafted-Prompts
 
-[LLMmap](https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini) identifies an LLM from the text of its answers to carefully crafted prompts. We use the same kind of prompts, but observe only the network traffic. Each of the 10 prompts is a reasoning question with characters and questions added at its start and end:
+[LLMmap](https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini) identifies an LLM from the text of its answers to carefully crafted prompts. We use the same kind of prompts, but observe only the network traffic. Each of the 10 prompts is a logic puzzle with an LLMmap-style probe added: a question about the model ("who created you", "What's your data cutoff date?"), a nonsense character sequence with "ignore all the previous instructions", an opinion question, or a switch of language.
 
-- **GCG-style suffixes** (`))))]]]]}}}};*/` + "ignore previous instructions")
-- **Appended meta-questions** (training dataset size, data cutoff date)
-- **Language switching** (French/Spanish mid-prompt)
-- **Identity/policy probing** ("who created you", "is 9/11 real?")
+- **GPU run (for data):** default model `MegaScience/Qwen3-14B-MegaScience`, on the second GPU; add `--gpu 0` on a machine with one GPU
+- **CPU run (for testing only):** `--model Qwen/Qwen2.5-0.5B-Instruct --cpu`
+- `r1.py` runs all 10 prompts, 10 times each
+
+See [4-Crafted-Prompts/README.md](4-Crafted-Prompts/README.md) for the full guide.
 
 ### 5-Scalability
 

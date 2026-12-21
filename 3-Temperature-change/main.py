@@ -732,11 +732,16 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  python3 main.py --temperature 0.3                  # all prompts at temperature 0.3
-  python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu -p 1 -r 1   # quick test without a GPU
-  python3 main.py                    # Run all prompts once (default)
-  python3 main.py -p 1 -r 100        # Send prompt #1, 100 times
-  python3 main.py --prompt 5 --repeat 50   # Send prompt #5, 50 times
+  All prompts at temperature 0.3:
+    python3 main.py --temperature 0.3
+  Quick test without a GPU:
+    python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu -p 1 -r 1
+  Run all prompts once (default):
+    python3 main.py
+  Send prompt #1, 100 times:
+    python3 main.py -p 1 -r 100
+  Send prompt #5, 50 times:
+    python3 main.py --prompt 5 --repeat 50
         """
     )
     parser.add_argument(
@@ -758,7 +763,7 @@ Examples:
     parser.add_argument(
         "--gpu",
         type=int,
-        help="Index of the GPU to use, e.g. 0 or 1 (default: the one set in GPU_DEVICE)."
+        help="Index of the GPU to use, e.g. 0 or 1 (default: 0)."
     )
     parser.add_argument(
         "--temperature",
