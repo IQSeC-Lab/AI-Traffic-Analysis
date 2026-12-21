@@ -11,7 +11,7 @@
 
 ### 📑 Latest News
 
-- **[Dec 2026]** Our paper is accepted at IEEE INFOCOM 2027! 🎉 The code, the [dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis) and the [project website](https://iqsec-lab.github.io/AI-Traffic-Analysis/) are now public. Read the paper [here](https://arxiv.org/abs/2609.31877).
+- **[Dec 8, 2026]** Our paper is accepted at IEEE INFOCOM 2027! 🎉 The code, the [dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis) and the [project website](https://iqsec-lab.github.io/AI-Traffic-Analysis/) are now public. Read the paper [here](https://arxiv.org/abs/2609.31877).
 
 **AI Traffic Analysis** is a framework for capturing the encrypted network traffic of LLM inference and identifying which model produced it from that traffic alone. It runs each model in an isolated Docker container, sends it prompts, and records every streamed response as a PCAP.
 
@@ -137,22 +137,47 @@ Every experiment follows the same Docker-based isolation architecture:
 
 ## IV. Quick Start
 
+**1. Clone the repo**
+
 ```bash
-# 1. Clone the repo and install the host Python packages
 git clone https://github.com/IQSeC-Lab/AI-Traffic-Analysis.git
 cd AI-Traffic-Analysis
-pip install -r requirements.txt
+```
 
-# 2. Download a model into models/ (shared by all experiments)
+**2. Check your Python version**
+
+```bash
+python3 --version   # must be 3.10 or newer
+```
+
+If it is older, install a newer Python. On an HPC cluster, load one with `module load` (list the available versions with `module spider Python`).
+
+**3. Create a virtual environment and install the requirements**
+
+Run this in the repo root, where `requirements.txt` is:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+In every new terminal, run `source .venv/bin/activate` again before using the scripts.
+
+**4. Download a model** into `models/`, which all experiments share:
+
+```bash
 python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct \
   --revision a09a35458c702b33eeacc393d103063234e8bc28
+```
 
-# 3. Run the baseline experiment
+**5. Run the baseline experiment**
+
+```bash
 cd 2-Data-Collector
-python3 main.py
-
-# 4. Or run a single prompt 100 times
-python3 main.py --prompt 1 --repeat 100
+python3 main.py                            # all 60 prompts
+python3 main.py --prompt 1 --repeat 100    # or one prompt 100 times
 ```
 
 <br />
@@ -166,7 +191,7 @@ Each experiment writes these folders inside its own folder:
 | `captures/` | PCAP files — full eth0 traffic per prompt (`.pcap`)                  |
 | `logs/`     | Prompt text (`prompt_NN.txt`), model response + server logs (`.log`), timing (`-timing.json`) |
 
-Files are named `<model>-p<NN>`, where `NN` is the prompt number. With `--repeat` it is prompt × 1000 + iteration, so `p5012` is prompt 5, iteration 12. The Zenodo dataset uses different names: `M{model}-C{category}-P{prompt}-S{sample}.pcap`.
+Files are named `<model>-p<NN>`, where `NN` is the prompt number. With `--repeat` it is prompt × 1000 + iteration, so `p5012` is prompt 5, iteration 12. The [HuggingFace dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis) uses different names: `M{model}-C{category}-P{prompt}-S{sample}.pcap`.
 
 The client emits one JSON line per prompt. Its `timing` list is what `-timing.json` holds. Each entry is one streamed chunk, usually a whole word rather than a single token, because the server holds tokens back until a word is complete:
 

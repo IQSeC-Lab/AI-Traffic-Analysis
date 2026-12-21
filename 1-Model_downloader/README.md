@@ -12,9 +12,11 @@ Downloads LLM weights from HuggingFace into the shared `models/` folder at the r
 
 ## I. Install
 
-From the repo root:
+Python 3.10 or newer is needed. From the repo root:
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 

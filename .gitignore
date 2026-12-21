@@ -208,3 +208,6 @@ __marimo__/
 
 # Model weights downloaded by 1-Model_downloader (shared by all experiments)
 /models/
+
+# Python virtual environment
+.venv/

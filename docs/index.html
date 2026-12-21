@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Traffic Analysis Attacks on Cloud LLM Services</title>
+<title>Network Traffic Analysis on Cloud LLM Services</title>
 <meta name="description" content="A benchmark of what packet sizes and timing reveal about LLM services: the model, the kind of prompt and the task a team of agents is doing.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -71,7 +71,7 @@ footer { margin-top:4.5rem; padding:1.5rem 0 2.5rem; border-top:1px solid var(--
 </head>
 <body>
 <header class="wrap">
-  <h1>A Large-Scale Benchmark and Risk Assessment of Traffic Analysis Attacks on Cloud LLM Services</h1>
+  <h1>A Large-Scale Benchmark and Risk Assessment of Network Traffic Analysis on Cloud LLM Services</h1>
   <p class="authors">Shahrooz Pouryousef, Jesus Lopez, Saeefa Rubaiyet Nowmi, Md Mahmuduzzaman Kamol, Moinul Hossain, Muoi Tran, Mohammad Saidur Rahman</p>
   <p class="venue">Accepted at IEEE INFOCOM 2027</p>
   <p class="links"><a href="https://arxiv.org/abs/2609.31877">Paper</a><a href="https://github.com/IQSeC-Lab/AI-Traffic-Analysis">Code</a><a href="https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis">Dataset</a><a href="#cite">Citation</a></p>
@@ -145,7 +145,7 @@ footer { margin-top:4.5rem; padding:1.5rem 0 2.5rem; border-top:1px solid var(--
     <thead><tr><th scope="col">Part</th><th scope="col" class="r">Captures</th><th scope="col">Contents</th></tr></thead>
     <tbody>
       <tr><th scope="row">User-LLM, main set</th><td class="r">60,000</td><td>10 models, 60 prompts in 6 categories, 100 samples each</td></tr>
-      <tr><th scope="row">User-LLM, variations</th><td class="r">6,397</td><td>20 models, reformulated prompts, network delay, four sampling temperatures</td></tr>
+      <tr><th scope="row">User-LLM, variations</th><td class="r">6,397</td><td>20 models, reformulated prompts, four sampling temperatures</td></tr>
       <tr><th scope="row">Multi-agent</th><td class="r">3,970</td><td>10 task categories with 15 tasks each, graph and star topologies, run with MARBLE</td></tr>
     </tbody>
   </table>
