@@ -125,11 +125,11 @@ Every experiment follows the same Docker-based isolation architecture:
 
 ## III. Prerequisites
 
-- NVIDIA GPU with drivers + `nvidia-container-toolkit`
-- Docker (with GPU passthrough)
-- Python 3.10+ on the host
+- **Docker**, running, and usable by your user without `sudo`. Every experiment runs the model and the traffic capture in Docker containers. HPC clusters that offer only Apptainer/Singularity and no Docker are not supported
+- **NVIDIA GPU** with drivers and `nvidia-container-toolkit`, so Docker can use the GPU. Without a GPU you can still test the pipeline, see [Testing without a GPU](#testing-without-a-gpu)
+- **Python 3.10+** on the host
 - Host Python packages: `pip install -r requirements.txt` (the containers install their own)
-- HuggingFace token for gated models (`HF_TOKEN` env var or `--token` flag)
+- A HuggingFace token is not needed for the paper's models. For gated models, pass `--token` to the downloader or set `HF_TOKEN`
 - GPU memory for the weights: about 15 GB for `Qwen2.5-7B-Instruct`, 30 GB for `Qwen3-14B-Base`, and 60 GB for `Qwen3-14B-MegaScience` (stored in 32-bit, default in 3 and 4). When a model does not fit, part of it runs on the CPU, which changes the token timing
 - Disk: about 390 GB for all 19 models in `downloader.sh`
 
@@ -182,20 +182,23 @@ python3 main.py --prompt 1 --repeat 100    # or one prompt 100 times
 
 ### Testing without a GPU
 
-To check that the pipeline runs before using a GPU machine, for example on a laptop with Docker Desktop, run a small model on the CPU:
+To check that the pipeline runs before using a GPU machine, for example on a laptop, run a small model on the CPU.
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/), start it, and wait until it reports that it is running. Check with `docker info`.
+2. Download a small model:
 
 ```bash
 python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct   # about 1 GB
 ```
 
-Then run one prompt once on the CPU:
+3. Run one prompt once on the CPU:
 
 ```bash
 cd 2-Data-Collector
 python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu --prompt 1 --repeat 1
 ```
 
-This tests the Docker setup, the traffic capture and the outputs. The token timing on a CPU is very different from a GPU, so do not use these captures as data.
+The first run builds the Docker image, which takes several minutes and a few GB of disk. The run tests the Docker setup, the traffic capture and the outputs. The token timing on a CPU is very different from a GPU, so do not use these captures as data.
 
 <br />
 
@@ -252,7 +255,23 @@ The `r1.py` batch scripts accept `--model`, `--gpu` and `--cpu` too, and pass th
 
 <br />
 
-## VIII. Paper
+## VIII. Troubleshooting
+
+| Error | Cause and fix |
+| ----- | ------------- |
+| `error: the following arguments are required: --model` | The downloader needs to know which model to download: `python3 1-Model_downloader/downloader.py --model <HuggingFace ID>` |
+| `huggingface_hub is not installed` | Install the requirements: `pip install -r requirements.txt` from the repo root, inside your virtual environment |
+| `Could not open requirements file` | You are not in the repo root. `cd` to the folder that holds `requirements.txt` |
+| `python3 --version` older than 3.10 | Install a newer Python. On an HPC cluster, load one with `module load` (see `module spider Python`) |
+| `Model directory not found` | The model is not in `models/` yet. Run the download command the message shows |
+| `Docker is not installed` / `docker: command not found` | Install Docker. HPC clusters without Docker are not supported |
+| `Docker is installed but not running` | Start Docker Desktop (macOS/Windows) or `sudo systemctl start docker` (Linux), then check with `docker info` |
+| `Your user is not allowed to use Docker` | On Linux: `sudo usermod -aG docker $USER`, then log out and back in |
+| `could not select device driver "" with capabilities: [[gpu]]` | Docker cannot see an NVIDIA GPU. Install `nvidia-container-toolkit`, or use `--cpu` for a test run |
+
+<br />
+
+## IX. Paper
 
 If you use AI Traffic Analysis or its dataset in your research, please cite our paper:
 

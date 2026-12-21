@@ -262,6 +262,32 @@ def docker_rm(name: str):
 # =============================================================================
 
 
+def check_docker():
+    """Fail early, with a clear message, if Docker cannot be used."""
+    out, err, rc = run_cmd("docker info")
+    if rc == 0:
+        log("[setup] ✓ Docker is running")
+        return
+    if "not found" in err:
+        raise RuntimeError(
+            "[setup] Docker is not installed (the 'docker' command was not found).\n"
+            "       The experiments need Docker. HPC clusters without Docker are not supported."
+        )
+    if "permission denied" in err.lower():
+        raise RuntimeError(
+            "[setup] Your user is not allowed to use Docker.\n"
+            "       On Linux: sudo usermod -aG docker $USER, then log out and back in."
+        )
+    if "Cannot connect to the Docker daemon" in err or "Is the docker daemon running" in err:
+        raise RuntimeError(
+            "[setup] Docker is installed but not running.\n"
+            "       macOS/Windows: start Docker Desktop and wait until it says it is running.\n"
+            "       Linux: sudo systemctl start docker\n"
+            "       Check with: docker info"
+        )
+    raise RuntimeError(f"[setup] 'docker info' failed:\n{err.strip()}")
+
+
 def ensure_image():
     log(f"[setup] Building llm-toolbox-{STAGE} Docker image...")
     Path("Dockerfile.llmtool").write_text(DOCKERFILE)
@@ -579,6 +605,7 @@ Examples:
     log("=" * 60)
 
     validate_model_dir()
+    check_docker()
     ensure_image()
     ensure_network()
 
