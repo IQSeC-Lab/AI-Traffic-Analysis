@@ -89,8 +89,8 @@ See [4-Crafted-Prompts/README.md](4-Crafted-Prompts/README.md) for the full guid
 Captures the encrypted traffic of multi-agent LLM systems. Agents from [MARBLE (MultiAgentBench)](https://github.com/ulab-uiuc/MARBLE) work together on tasks from 10 categories, coordinated as a graph or a star. Every call they make to the LLM goes through a TLS proxy and is recorded with `tcpdump`: one PCAP per task run, plus a file with the agent and time of each call.
 
 - Any model: served by Ollama, or by vLLM, SGLang or another OpenAI-compatible server, on your machine or a GPU server (`--model`, `--server`). The default and the paper's model is `llama3.2:3b` on Ollama, which needs no GPU
-- Needs Python 3.11 and `sudo` for `tcpdump`; Docker only for the `database` category
-- The folder holds MARBLE, with our fixes, and our capture scripts; a test run of one task takes about 2–3 minutes
+- Runs in Docker, like experiments 2–4: no `sudo` and no Python setup on your machine. Running without Docker is also possible
+- The folder holds MARBLE, with our fixes, and our capture scripts; a test run of one task takes about 2–3 minutes after the first image build
 
 See [5-Multi-Agent/README.md](5-Multi-Agent/README.md) for the full guide.
 
@@ -140,7 +140,7 @@ Every experiment follows the same Docker-based isolation architecture:
 - GPU memory for the weights: about 15 GB for `Qwen2.5-7B-Instruct`, 30 GB for `Qwen3-14B-Base`, and 60 GB for `Qwen3-14B-MegaScience` (stored in 32-bit, default in 3 and 4). When a model does not fit, part of it runs on the CPU, which changes the token timing
 - Disk: about 390 GB for all 19 models in `downloader.sh`
 
-This list is for experiments 1–4. [5-Multi-Agent](5-Multi-Agent/README.md#ii-what-you-need) has its own requirements: Python 3.11, a model server (Ollama by default), and `sudo` for `tcpdump`.
+This list is for experiments 1–4. [5-Multi-Agent](5-Multi-Agent/README.md#ii-what-you-need) needs Docker too, but no GPU and no downloaded weights: its model runs in a model server (Ollama by default) on your machine or on a GPU server.
 
 <br />
 

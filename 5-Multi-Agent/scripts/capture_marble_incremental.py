@@ -127,6 +127,11 @@ def main() -> None:
     if not server_host or not server_port.isdigit():
         sys.exit(f"--server must be host:port, e.g. 127.0.0.1:8000, got {args.server!r}")
     server_port = int(server_port)
+    gateway = os.environ.get("MARBLE_HOST_GATEWAY")
+    if gateway and server_host in ("127.0.0.1", "localhost"):
+        # Inside Docker Desktop: the host's 127.0.0.1 is host.docker.internal here.
+        print(f"(in Docker: the model server {args.server} on your machine is reached as {gateway}:{server_port})")
+        server_host = gateway
     try:
         socket.create_connection((server_host, server_port), timeout=5).close()
     except OSError as e:
@@ -167,7 +172,10 @@ def main() -> None:
 
     certs = ROOT / "certs"
     if not (certs / "cert.pem").exists() or not (certs / "key.pem").exists():
-        sys.exit(f"No TLS certificate in {certs}. Create it first, from {ROOT}:\n  bash scripts/generate_certs.sh")
+        print(f"creating the TLS proxy's self-signed certificate in {certs}...")
+        gen = subprocess.run(["bash", str(ROOT / "scripts" / "generate_certs.sh")], capture_output=True, text=True)
+        if gen.returncode != 0:
+            sys.exit(f"Could not create the certificate:\n{gen.stdout}{gen.stderr}")
 
     print(f"starting TLS proxy on :{args.proxy_port} and continuous tcpdump...")
     proxy_log = (out_root / "proxy.log").open("w")
@@ -185,6 +193,11 @@ def main() -> None:
             + "\n  ".join(err or ["(none)"])
             + f"\nIf it says the address is in use, port {args.proxy_port} is taken: check with lsof -i :{args.proxy_port}"
         )
+    # As root (inside Docker) tcpdump runs directly; -Z root keeps it from
+    # switching to the tcpdump user, which may not write to the output folder.
+    # Otherwise it runs through sudo -n, which needs a password sudo remembers.
+    as_root = os.geteuid() == 0
+    tcpdump_cmd = ["tcpdump", "-Z", "root"] if as_root else ["sudo", "-n", "tcpdump"]
     tcpdump = subprocess.Popen(
         # -U: packet-buffered output (flush to disk after every packet, via
         # pcap_dump_flush()) instead of tcpdump's default stdio buffering --
@@ -196,7 +209,7 @@ def main() -> None:
         # it to disk yet -- confirmed via smoke test (105 real packets for
         # a task, 0 read incrementally, all 665 appeared only after the
         # whole process exited and forced tcpdump's buffer to flush).
-        ["sudo", "-n", "tcpdump", "-U", "-i", args.iface, "-w", str(raw_pcap), f"tcp port {args.proxy_port}"],
+        tcpdump_cmd + ["-U", "-i", args.iface, "-w", str(raw_pcap), f"tcp port {args.proxy_port}"],
         # stdin=DEVNULL keeps sudo away from the terminal; otherwise it can leave
         # the terminal in a mode where printed lines no longer start at the left edge.
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -305,12 +318,27 @@ def main() -> None:
         if reader_holder["reader"] is not None:
             reader_holder["reader"].close()
         proxy.terminate()
-        subprocess.run(["sudo", "-n", "kill", str(tcpdump.pid)], stdin=subprocess.DEVNULL, capture_output=True)
-        time.sleep(1.0)
-        print(f"tcpdump pid (clean up manually if still running): {tcpdump.pid}")
+        if as_root:
+            tcpdump.terminate()
+        else:
+            subprocess.run(["sudo", "-n", "kill", str(tcpdump.pid)], stdin=subprocess.DEVNULL, capture_output=True)
+        try:
+            tcpdump.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            print(f"tcpdump (pid {tcpdump.pid}) is still running; stop it with: sudo kill {tcpdump.pid}")
+        host_uid, host_gid = os.environ.get("HOST_UID"), os.environ.get("HOST_GID")
+        if as_root and host_uid and host_gid:
+            # Files written by root inside Docker go back to the user who started it.
+            for path in (out_root, certs, MARBLE_DIR / "logs", MARBLE_DIR / "result"):
+                if path.exists():
+                    subprocess.run(["chown", "-R", f"{host_uid}:{host_gid}", str(path)], capture_output=True)
 
     print(f"\nall combos processed: {len(done)}/{total} done")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nStopped. Runs saved so far are kept; run the same command again to continue.")
+        sys.exit(130)

@@ -216,3 +216,6 @@ __marimo__/
 captures/
 logs/
 !5-Multi-Agent/logs/
+
+# 5-Multi-Agent outputs
+5-Multi-Agent/captures_*/

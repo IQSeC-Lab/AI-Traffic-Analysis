@@ -9,16 +9,18 @@ This folder holds everything needed: MARBLE, with fixes that let all task catego
 ## I. How it works
 
 ```text
-MARBLE agents  --HTTPS-->  TLS proxy :11443  --HTTP-->  model server (default: Ollama :11434, llama3.2:3b)
-             ^
-             tcpdump on the loopback interface, TCP port 11443 only
+Docker container
+  MARBLE agents  --HTTPS-->  TLS proxy :11443  --HTTP-->  model server on your machine or a GPU server
+               ^                                            (default: Ollama :11434, llama3.2:3b)
+               tcpdump on the container's loopback, TCP port 11443 only
 ```
 
 - **The agents** run in one Python process, coordinated as a **graph** or a **star**. These are MARBLE's coordination modes, not network layouts.
-- **The model** is any model you serve with [Ollama](https://ollama.com) or with an OpenAI-compatible server such as [vLLM](https://docs.vllm.ai) or [SGLang](https://docs.sglang.ai), on your machine or on a GPU server. All agents use it. The default, and the model used in the paper, is `llama3.2:3b` on Ollama; see [Use another model](#vii-use-another-model).
-- **The TLS proxy** sits between the agents and the model server, so the agent-to-model traffic is encrypted, as it is with a cloud LLM service. It uses a self-signed certificate made on your machine and listens on loopback only.
+- **The model** is any model you serve with [Ollama](https://ollama.com) or with an OpenAI-compatible server such as [vLLM](https://docs.vllm.ai) or [SGLang](https://docs.sglang.ai), on your machine or on a GPU server. All agents use it. The default, and the model used in the paper, is `llama3.2:3b` on Ollama; see [Use another model](#vii-use-another-model). The model server runs outside Docker, so it keeps your GPU.
+- **The TLS proxy** sits between the agents and the model server, so the agent-to-model traffic is encrypted, as it is with a cloud LLM service. It uses a self-signed certificate, made on the first run in `certs/`.
 - **`tcpdump`** records the encrypted leg only. The plain HTTP leg from the proxy to the model server, and the agents' coordination inside the process, are not captured.
 - **The collector** runs one `tcpdump` per batch and cuts it into one PCAP per task run, using the start and end time of each run. Packets and timestamps are kept as recorded.
+- **Docker**: the agents, the proxy and `tcpdump` run in one container, `marble-capture-<proxy port>`. `tcpdump` is root there, so nothing needs `sudo`, and stopping the run stops everything. This folder is mounted into the container, so the results are written straight to your disk. To run without Docker, see [Run without Docker](#viii-run-without-docker).
 
 <br />
 
@@ -27,12 +29,9 @@ MARBLE agents  --HTTPS-->  TLS proxy :11443  --HTTP-->  model server (default: O
 | | |
 | --- | --- |
 | **OS** | macOS or Linux |
-| **Python** | 3.11: the command `python3.11` must work. Install it from [python.org](https://www.python.org/downloads/), with Homebrew (`brew install python@3.11`), or with uv (`uv python install 3.11`) |
-| **Model server** | For the default setup: [Ollama](https://ollama.com/download) running at `127.0.0.1:11434`, with `llama3.2:3b` (about 2 GB). For other models: see [Use another model](#vii-use-another-model) |
-| **OpenSSL** | OpenSSL or LibreSSL that supports `openssl req -addext` (macOS and current Linux have it) |
-| **tcpdump** | Installed, and you can run it with `sudo`. The collector calls `sudo -n tcpdump`, so run it in a terminal where `sudo` was used recently |
-| **Docker** | Only for the `database` category, which runs PostgreSQL. All other categories run without Docker |
-| **Internet** | To install the packages and download the model; the runs themselves stay on your machine |
+| **Docker** | Docker Desktop (macOS) or Docker Engine (Linux), running. The image is built on the first run: about 2–5 minutes and 2.4 GB |
+| **Model server** | For the default setup: [Ollama](https://ollama.com/download) running on your machine at `127.0.0.1:11434`, with `llama3.2:3b` (about 2 GB). For other models: see [Use another model](#vii-use-another-model) |
+| **Internet** | To build the image and download the model; the runs themselves stay on your machine |
 
 The default model needs no GPU: Ollama uses the GPU if there is one, and the CPU otherwise (on Apple Silicon it uses the built-in GPU). Larger models need a GPU machine; the agents and the capture can still run on your own machine.
 
@@ -40,56 +39,50 @@ The default model needs no GPU: Ollama uses the GPU if there is one, and the CPU
 
 ## III. Install
 
-These steps set up the default model, `llama3.2:3b` on Ollama. Start the Ollama app first, or run `ollama serve` in another terminal.
+These steps set up the default model, `llama3.2:3b` on Ollama.
 
-**1.** Go to this folder, from the repo root:
-
-```bash
-cd 5-Multi-Agent
-```
-
-**2.** Create its own virtual environment, separate from the repo root's `.venv` (this part needs Python 3.11), and install MARBLE and its packages into it:
-
-```bash
-python3.11 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt -e .
-```
-
-**3.** Create the proxy's self-signed certificate (stored in `certs/`):
-
-```bash
-bash scripts/generate_certs.sh
-```
-
-**4.** Download the model and check that Ollama lists it:
+**1.** Start the Ollama app, or run `ollama serve` in another terminal. Then download the model and check that Ollama lists it:
 
 ```bash
 ollama pull llama3.2:3b
 ollama list
 ```
 
+**2.** Go to this folder, from the repo root:
+
+```bash
+cd 5-Multi-Agent
+```
+
+Nothing else to install: the collector's image is built on the first run.
+
 <br />
 
 ## IV. Test run: one graph run and one star run
 
-From inside `5-Multi-Agent`. This runs task 6 of the `bargaining` category once in each coordination mode. It needs no Docker and takes about 2–3 minutes.
+From inside `5-Multi-Agent`. This runs task 6 of the `bargaining` category once in each coordination mode. It takes about 2–3 minutes, plus the image build on the first run.
 
-**1.** Let `sudo` remember your password, and check that `tcpdump` can see the interfaces:
-
-```bash
-sudo -v
-sudo -n tcpdump -D
-```
-
-**2.** Run the collector. The test uses port 11444, so it cannot mix with a collection running on the default port 11443:
+**1.** Run the collector in Docker. `scripts/docker_collect.sh` takes the collector's options. The test uses port 11444, so it cannot mix with a collection running on the default port 11443:
 
 ```bash
-LITELLM_LOCAL_MODEL_COST_MAP=True .venv/bin/python scripts/capture_marble_incremental.py \
-  --out-root captures_marble_smoke --proxy-port 11444 \
+bash scripts/docker_collect.sh --out-root captures_marble_smoke --proxy-port 11444 \
   --categories bargaining --task-ids 6 --topologies graph star --reps 1
 ```
 
-**3.** Check the result. The index should have two rows, one `graph` and one `star`, each with a positive `llm_packets`:
+It ends with:
+
+```
+running bargaining/graph/task_6/rep0...
+  OK (89.5s)
+  saved (1/2 total done)
+running bargaining/star/task_6/rep0...
+  OK (37.7s)
+  saved (2/2 total done)
+
+all combos processed: 2/2 done
+```
+
+**2.** Check the result. The index should have two rows, one `graph` and one `star`, each with a positive `llm_packets`:
 
 ```bash
 cut -d, -f1-5,7 captures_marble_smoke/dataset_index.csv
@@ -99,8 +92,8 @@ Example:
 
 ```
 category,task_id,repetition_id,model,topology,llm_packets
-bargaining,6,0,llama3.2:3b,graph,125
-bargaining,6,0,llama3.2:3b,star,152
+bargaining,6,0,ollama/llama3.2:3b,graph,298
+bargaining,6,0,ollama/llama3.2:3b,star,178
 ```
 
 The packet counts change from run to run. Then look at the first packets of each PCAP; they should be TLS traffic on port 11444:
@@ -109,7 +102,7 @@ The packet counts change from run to run. Then look at the first packets of each
 for pcap in captures_marble_smoke/captures_llm/*.pcap; do tcpdump -nn -r "$pcap" -c 5 'tcp port 11444'; done
 ```
 
-This test was run on an Apple Silicon Mac with Python 3.11.15 and Ollama 0.40.23 (model ID `a80c4f17acd5`).
+This test was run on an Apple Silicon Mac with Docker Desktop (Docker 29.6) and Ollama 0.40.23 (model ID `a80c4f17acd5`).
 
 <br />
 
@@ -131,7 +124,7 @@ To share results, keep the per-run PCAPs, their `.agent_calls.json` files and `d
 
 ## VI. Collect more runs
 
-The same command, with other options. `.venv/bin/python scripts/capture_marble_incremental.py --help` lists them all.
+The same command, with other options. `bash scripts/docker_collect.sh --help` lists them all.
 
 | Option | Description |
 | ------ | ----------- |
@@ -148,18 +141,17 @@ The same command, with other options. `.venv/bin/python scripts/capture_marble_i
 For example, all categories, tasks and modes, repetitions 0–5:
 
 ```bash
-LITELLM_LOCAL_MODEL_COST_MAP=True .venv/bin/python scripts/capture_marble_incremental.py \
-  --out-root captures_marble_incremental --rep-offset 0 --reps 6
+bash scripts/docker_collect.sh --out-root captures_marble_incremental --rep-offset 0 --reps 6
 ```
 
 Then repetitions 6–8 into the same folder:
 
 ```bash
-LITELLM_LOCAL_MODEL_COST_MAP=True .venv/bin/python scripts/capture_marble_incremental.py \
-  --out-root captures_marble_incremental --rep-offset 6 --reps 3
+bash scripts/docker_collect.sh --out-root captures_marble_incremental --rep-offset 6 --reps 3
 ```
 
-- The collector saves after every run. If it stops, run the same command again: runs already in the index with a positive packet count are skipped.
+- The collector saves after every run. To stop it, press Ctrl-C. To continue, run the same command again: runs already in the index with a positive packet count are skipped.
+- The `database` category starts PostgreSQL, Prometheus and two exporters with Docker Compose, and leaves them running after the run. Stop them with `docker compose -p db_env_docker down -v`.
 - Do not run two collections into the same output folder at the same time.
 - On a laptop, keep the machine awake during long collections: a sleeping machine pauses the run. On macOS, run `caffeinate -di` in another terminal.
 - The paper's collection covers 10 categories, 15 tasks each, graph and star, and up to 15 repetitions: **3,970 valid captures**. It takes many hours.
@@ -176,14 +168,13 @@ All agents use the model given with `--model`; the task files are not edited. Tw
 | [Ollama](https://ollama.com) | `ollama/<name>`, e.g. `ollama/qwen2.5:7b` | `127.0.0.1:11434` (default) |
 | OpenAI-compatible: [vLLM](https://docs.vllm.ai), [SGLang](https://docs.sglang.ai), LM Studio, ... | `openai/<name as the server lists it>`, e.g. `openai/Qwen/Qwen2.5-7B-Instruct` | `host:port` of the server |
 
-The agents and `tcpdump` always run on your machine, and the capture is always the encrypted leg between the agents and the TLS proxy. Only the model server can be elsewhere.
+The agents and `tcpdump` always run on your machine, and the capture is always the encrypted leg between the agents and the TLS proxy. Only the model server can be elsewhere. Give `--server` as seen from your machine: inside Docker on macOS, `127.0.0.1` is reached as `host.docker.internal` automatically.
 
 ### Another Ollama model
 
 ```bash
 ollama pull qwen2.5:7b
-LITELLM_LOCAL_MODEL_COST_MAP=True .venv/bin/python scripts/capture_marble_incremental.py \
-  --model ollama/qwen2.5:7b --out-root captures_marble_qwen2.5-7b \
+bash scripts/docker_collect.sh --model ollama/qwen2.5:7b --out-root captures_marble_qwen2.5-7b \
   --categories bargaining --task-ids 6 --topologies graph star --reps 1
 ```
 
@@ -206,8 +197,7 @@ ssh -N -L 8000:127.0.0.1:8000 <user>@<gpu-server>
 
 ```bash
 curl -s http://127.0.0.1:8000/v1/models
-LITELLM_LOCAL_MODEL_COST_MAP=True .venv/bin/python scripts/capture_marble_incremental.py \
-  --model openai/Qwen/Qwen2.5-7B-Instruct --server 127.0.0.1:8000 \
+bash scripts/docker_collect.sh --model openai/Qwen/Qwen2.5-7B-Instruct --server 127.0.0.1:8000 \
   --out-root captures_marble_qwen2.5-7b-instruct \
   --categories bargaining --task-ids 6 --topologies graph star --reps 1
 ```
@@ -220,40 +210,74 @@ If the GPU server is also the machine you capture on, skip step 2. If the server
 
 <br />
 
-## VIII. Troubleshooting
+## VIII. Run without Docker
 
-| Error | Cause and fix |
-| ----- | ------------- |
-| `python3.11: command not found` | Install Python 3.11: from [python.org](https://www.python.org/downloads/), with `brew install python@3.11`, or with `uv python install 3.11`. A Python installed by uv is not on the `PATH` as `python3.11`; use `uv venv --seed --python 3.11 .venv` instead of `python3.11 -m venv .venv` in step 2, then continue with the `pip install` line |
-| `sudo: a password is required` | The collector calls `sudo -n tcpdump`, which cannot ask for a password. Run `sudo -v` in the same terminal right before the collector |
-| No rows, or rows with `llm_packets` 0, in `dataset_index.csv` | Look at `progress.jsonl` for the error. Check that the model server is running and has the model (for Ollama: `ollama list`), and that `sudo -n tcpdump -D` works |
-| `tcpdump pid (clean up manually if still running): <PID>` at the end | The collector stops its `tcpdump` with `sudo -n kill`, which fails if `sudo` no longer remembers your password. Check whether it still runs with `ps -p <PID> -o pid,command`, and if so stop it with `sudo kill <PID>`. A leftover `tcpdump` keeps writing to `continuous_raw.pcap` and spoils the next run into the same folder |
-| `No TLS certificate in .../certs` | Step 3 of the install was skipped in this folder. Run `bash scripts/generate_certs.sh` from `5-Multi-Agent` |
-| `The TLS proxy stopped right after starting`, with `Address already in use` | Another collector, or a proxy left over from one, is using the port. Find it with `lsof -i :11443` (or the port you passed), stop it, or use another `--proxy-port`. For any other error shown there, see `proxy.log` in the output folder |
-| `Cannot reach the model server at ...` | The model server is not running, or `--server` points to the wrong place. For Ollama, start the app or `ollama serve`. For vLLM, check `curl -s http://<host>:<port>/v1/models` |
-| `--model must start with ollama/ or openai/` | Write the model as `ollama/<name>` for Ollama, or `openai/<name>` for vLLM, SGLang and other OpenAI-compatible servers |
-| The terminal was closed or the run was killed | The collector had no chance to stop its TLS proxy and its `tcpdump`. List what is left with `ps aux \| grep -E "tcpdump\|tls_ollama_proxy" \| grep -v grep`. The `-w` path shows which output folder each `tcpdump` writes to. Stop the proxy with `kill <PID>` and `tcpdump` with `sudo kill <PID>`, delete the partial output folder, and run again. A leftover `tcpdump` on the same port also records the traffic of your next run |
-| The output moves right on every line (a staircase), and the terminal stays like that | `sudo` changed the terminal's settings. Fixed in the collector; to repair a terminal that is already affected, type `stty sane` and press Enter |
-| `database` runs fail | This category runs PostgreSQL in Docker. Start Docker and check it with `docker info` |
-| `-addext` error from `generate_certs.sh` | Your OpenSSL is too old. Install a current OpenSSL or LibreSSL |
+The collector also runs directly on macOS or Linux. Then it needs Python 3.11, `tcpdump` with `sudo`, and Docker only for the `database` category. Keep one way of running per dataset: the loopback interface differs between your machine and the container (for example its MTU), so packet sizes can differ too.
+
+**1.** From inside `5-Multi-Agent`, create its own virtual environment, separate from the repo root's `.venv`, and install MARBLE and its packages into it. This needs Python 3.11: from [python.org](https://www.python.org/downloads/), with Homebrew (`brew install python@3.11`), or with uv (`uv python install 3.11`):
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -e .
+```
+
+**2.** Only root can capture packets, so the collector starts `tcpdump` with `sudo -n`, which never asks for a password. Let `sudo` remember your password first (for about 5 minutes), and check that `tcpdump` works:
+
+```bash
+sudo -v
+sudo -n tcpdump -D
+```
+
+**3.** Run the collector with the same options as in Docker:
+
+```bash
+LITELLM_LOCAL_MODEL_COST_MAP=True .venv/bin/python scripts/capture_marble_incremental.py \
+  --out-root captures_marble_smoke --proxy-port 11444 \
+  --categories bargaining --task-ids 6 --topologies graph star --reps 1
+```
+
+At the end, the collector stops `tcpdump` with `sudo -n kill`. On runs longer than about 5 minutes, `sudo` has forgotten the password by then; the collector then prints the PID of the `tcpdump` still running, and you stop it with `sudo kill <PID>`.
 
 <br />
 
-## IX. Files
+## IX. Troubleshooting
+
+| Error | Cause and fix |
+| ----- | ------------- |
+| `Docker is not installed` or `Docker is not running` | Install and start Docker Desktop (macOS) or Docker Engine (Linux). Check with `docker info`. On Linux, if `docker info` says permission denied: `sudo usermod -aG docker $USER`, then log out and back in |
+| `docker build failed` | Run the build with its full output, from `5-Multi-Agent`: `docker build -t marble-capture -f docker/Dockerfile .` Most often the network was down, or the disk is full (the image needs 2.4 GB) |
+| `Conflict. The container name "/marble-capture-11443" is already in use` | A collection on the same `--proxy-port` is still running, maybe from a terminal that was closed. List it with `docker ps`. Wait for it, stop it with `docker rm -f marble-capture-11443`, or use another `--proxy-port` |
+| `Cannot reach the model server at ...` | The model server is not running, or `--server` points to the wrong place. For Ollama, start the app or `ollama serve`, and check with `ollama list`. For vLLM, check `curl -s http://<host>:<port>/v1/models` |
+| `--model must start with ollama/ or openai/` | Write the model as `ollama/<name>` for Ollama, or `openai/<name>` for vLLM, SGLang and other OpenAI-compatible servers |
+| No rows, or rows with `llm_packets` 0, in `dataset_index.csv` | Look at `progress.jsonl` in the output folder for the error. Check that the model server is running and has the model (for Ollama: `ollama list`) |
+| `The TLS proxy stopped right after starting` | See the error it shows, and `proxy.log` in the output folder. `Address already in use` means another collector is using the port: use another `--proxy-port` |
+| `database` runs fail | Look at `progress.jsonl`. The category starts PostgreSQL, Prometheus and two exporters with Docker Compose and needs ports 5432, 9090, 9100 and 9187 free. Stop leftovers from an earlier run with `docker compose -p db_env_docker down -v` |
+| Without Docker: `python3.11: command not found` | Install Python 3.11 as in [Run without Docker](#viii-run-without-docker). A Python installed by uv is not on the `PATH` as `python3.11`; use `uv venv --seed --python 3.11 .venv` instead of `python3.11 -m venv .venv`, then continue with the `pip install` line |
+| Without Docker: `sudo: a password is required` | The collector calls `sudo -n tcpdump`, which cannot ask for a password. Run `sudo -v` in the same terminal right before the collector |
+| Without Docker: `tcpdump (pid <PID>) is still running` at the end | `sudo` no longer remembered your password, so the collector could not stop `tcpdump`. Stop it with `sudo kill <PID>`. A leftover `tcpdump` keeps writing to `continuous_raw.pcap` and spoils the next run into the same folder |
+| Without Docker: the terminal was closed or the run was killed | The collector had no chance to stop its TLS proxy and its `tcpdump`. List what is left with `ps aux \| grep -E "tcpdump\|tls_ollama_proxy" \| grep -v grep`. The `-w` path shows which output folder each `tcpdump` writes to. Stop the proxy with `kill <PID>` and `tcpdump` with `sudo kill <PID>`, delete the partial output folder, and run again |
+| Without Docker: the output moves right on every line (a staircase), and the terminal stays like that | `sudo` changed the terminal's settings. Fixed in the collector; to repair a terminal that is already affected, type `stty sane` and press Enter |
+| Without Docker: `-addext` error when the certificate is made | Your OpenSSL is too old. Install a current OpenSSL or LibreSSL |
+
+<br />
+
+## X. Files
 
 | Path | Purpose |
 | ---- | ------- |
+| `scripts/docker_collect.sh` | Builds the `marble-capture` image if needed and runs the collector in it, with the options you pass |
+| `docker/Dockerfile`, `docker/entrypoint.sh` | The image: Python 3.11 with MARBLE's packages, `tcpdump`, and the Docker CLI for the `database` category |
 | `scripts/capture_marble_incremental.py` | The collector: starts the TLS proxy and `tcpdump`, runs the tasks, cuts one PCAP per run, and writes the index. Resumes where it stopped |
 | `scripts/capture_marble_dataset.py` | Runs one MARBLE task with the agent-call log; used by the collector |
 | `scripts/tls_ollama_proxy.py` | The TLS proxy in front of the model server (Ollama or any HTTP server) |
-| `scripts/generate_certs.sh` | Makes the proxy's self-signed certificate in `certs/` |
-| `run_full_dataset.sh` | Runs all categories, tasks and modes, repetitions 0–5, into `captures_marble_incremental/` |
-| `scripts/repetition_chain.sh` | Keeps adding batches of repetitions, one after another |
-| `setup.sh` | Installs everything on a Linux machine with `sudo` (apt, Docker, Ollama, Python environment). On macOS, follow [Install](#iii-install) instead |
+| `scripts/generate_certs.sh` | Makes the proxy's self-signed certificate in `certs/`; the collector runs it when there is none |
+| `run_full_dataset.sh` | Without Docker: runs all categories, tasks and modes, repetitions 0–5, into `captures_marble_incremental/` |
+| `scripts/repetition_chain.sh` | Without Docker: keeps adding batches of repetitions, one after another |
+| `setup.sh` | Without Docker: installs everything on a Linux machine with `sudo` (apt, Docker, Ollama, Python environment) |
 | `marble/` | MARBLE: agents, coordination, environments and evaluator |
 | `multiagentbench/` | The task definitions. `output_yaml_<category>_local/` are the graph-mode tasks, `output_yaml_<category>_star/` the star-mode tasks |
 | `LICENSE` | MARBLE's MIT license |
 
-## X. Credit
+## XI. Credit
 
 `marble/` and `multiagentbench/` come from [MARBLE (MultiAgentBench)](https://github.com/ulab-uiuc/MARBLE) by Zhu et al., [MultiAgentBench: Evaluating the Collaboration and Competition of LLM agents](https://arxiv.org/abs/2503.01935), under the MIT license in `LICENSE`. We fixed bugs that kept the star mode and the `database` category from running (evaluator prompt templates, a missing `AgentGraph` method, hard-coded Windows paths and `sudo` in the Docker environment, plan parsing), added task categories built from other public benchmarks (`bugfix`, `swe_bench`, `deep_research`, `medical_diagnosis`, `legal_review`, `debate`), and added the capture scripts.
