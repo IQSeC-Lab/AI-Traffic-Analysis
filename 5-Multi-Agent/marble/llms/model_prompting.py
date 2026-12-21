@@ -62,19 +62,28 @@ def model_prompting(
     Select model via router in LiteLLM with support for function calling.
     """
     # litellm.set_verbose=True
+    # The collector (scripts/capture_marble_incremental.py --model) can replace
+    # the model named in the task files, so any model can be used without
+    # editing them. "ollama/<name>" talks to Ollama; "openai/<name>" talks to
+    # any OpenAI-compatible server (vLLM, SGLang, LM Studio, ...).
+    llm_model = os.environ.get("MARBLE_LLM_MODEL") or llm_model
+    # Route through the local TLS-terminating proxy (scripts/tls_ollama_proxy.py)
+    # so agent<->model traffic is genuinely encrypted on the wire for capture.
+    # The proxy uses a self-signed research-lab cert, so skip chain
+    # verification for it specifically.
+    proxy_url = os.environ.get("MARBLE_LLM_PROXY_URL") or os.environ.get("MARBLE_OLLAMA_PROXY_URL")
+    api_key = None
     if "together_ai/TA" in llm_model:
         base_url = "https://api.ohmygpt.com/v1"
     elif llm_model.startswith("ollama/"):
-        # Route through the local TLS-terminating proxy
-        # (scripts/tls_ollama_proxy.py) so agent<->model traffic is
-        # genuinely encrypted on the wire for capture, instead of hitting
-        # Ollama's plaintext HTTP API directly. The proxy uses a self-signed
-        # research-lab cert, so skip chain verification for it specifically.
-        base_url = os.environ.get("MARBLE_OLLAMA_PROXY_URL", "http://127.0.0.1:11434")
-        if base_url.startswith("https://"):
-            litellm.ssl_verify = False
+        base_url = proxy_url or "http://127.0.0.1:11434"
+    elif llm_model.startswith("openai/") and proxy_url:
+        base_url = proxy_url + "/v1"
+        api_key = os.environ.get("MARBLE_LLM_API_KEY", "none")
     else:
         base_url = None
+    if base_url and base_url.startswith("https://127.0.0.1"):
+        litellm.ssl_verify = False
     call_start = time.time()
     completion = litellm.completion(
         model=llm_model,
@@ -87,6 +96,7 @@ def model_prompting(
         tools=tools,
         tool_choice=tool_choice,
         base_url=base_url,
+        api_key=api_key,
     )
     call_end = time.time()
     _log_agent_call(agent_id, call_start, call_end)

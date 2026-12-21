@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -42,18 +43,29 @@ CATEGORIES = ("bargaining", "research", "coding", "database", "bugfix",
 TOPOLOGIES = ("graph", "star")
 NUM_TASKS = 15
 NUM_REPS = 3  # repetition_id 0, 1, 2
-MODEL_NAME = "llama3.2:3b"
+DEFAULT_MODEL = "ollama/llama3.2:3b"
+DEFAULT_SERVER = "127.0.0.1:11434"
+
+
+def model_tag(model: str) -> str:
+    """File-name form of a model, e.g. ollama/llama3.2:3b -> ollama-llama3.2-3b."""
+    return model.replace("/", "-").replace(":", "-")
+
+
+def row_model(value: str) -> str:
+    # Indexes written before --model existed store "llama3.2:3b".
+    return DEFAULT_MODEL if value == "llama3.2:3b" else value
 
 FIELDNAMES = ["category", "task_id", "repetition_id", "model", "topology", "llm_pcap", "llm_packets", "agent_calls_json"]
 
 
-def load_done(index_path: Path) -> set[tuple[str, int, str, int]]:
+def load_done(index_path: Path) -> set[tuple[str, str, int, str, int]]:
     done = set()
     if index_path.exists():
         with index_path.open() as f:
             for row in csv.DictReader(f):
                 if int(row["llm_packets"]) > 0:
-                    done.add((row["category"], int(row["task_id"]), row["topology"], int(row["repetition_id"])))
+                    done.add((row_model(row["model"]), row["category"], int(row["task_id"]), row["topology"], int(row["repetition_id"])))
     return done
 
 
@@ -93,8 +105,13 @@ def main() -> None:
     parser.add_argument("--seed-from", default=None,
                          help="existing dataset_index.csv to import as already-done, e.g. captures_marble_graph_v2/dataset_index.csv")
     parser.add_argument("--proxy-port", type=int, default=11443)
+    parser.add_argument("--model", default=DEFAULT_MODEL,
+                        help="model all agents use: ollama/<name> for Ollama, or openai/<name> for an "
+                             "OpenAI-compatible server such as vLLM or SGLang (default: %(default)s)")
+    parser.add_argument("--server", default=DEFAULT_SERVER,
+                        help="host:port of the model server, which the TLS proxy forwards to (default: %(default)s)")
     parser.add_argument("--iface", default=("lo0" if sys.platform == "darwin" else "lo"))
-    parser.add_argument("--categories", nargs="*", default=list(CATEGORIES), help="restrict to a subset (default: all 4)")
+    parser.add_argument("--categories", nargs="*", default=list(CATEGORIES), help="restrict to a subset (default: all 10)")
     parser.add_argument("--task-ids", type=int, nargs="*", default=list(range(1, NUM_TASKS + 1)), help="restrict to a subset (default: 1-15)")
     parser.add_argument("--topologies", nargs="*", default=list(TOPOLOGIES), help="restrict to a subset (default: graph star)")
     parser.add_argument("--reps", type=int, default=NUM_REPS, help="how many repetitions to add in this run (default: 3)")
@@ -104,6 +121,18 @@ def main() -> None:
                               "repetitions on top of what's already collected, instead of "
                               "overlapping with repetition_ids already done.")
     args = parser.parse_args()
+    if not args.model.startswith(("ollama/", "openai/")):
+        sys.exit(f"--model must start with ollama/ or openai/, got {args.model!r}")
+    server_host, _, server_port = args.server.rpartition(":")
+    if not server_host or not server_port.isdigit():
+        sys.exit(f"--server must be host:port, e.g. 127.0.0.1:8000, got {args.server!r}")
+    server_port = int(server_port)
+    try:
+        socket.create_connection((server_host, server_port), timeout=5).close()
+    except OSError as e:
+        sys.exit(f"Cannot reach the model server at {args.server} ({e}). Start it first "
+                 f"(Ollama: the Ollama app or 'ollama serve'; vLLM: 'vllm serve <model>'), or pass --server host:port.")
+    print(f"model: {args.model}  server: {args.server}")
 
     # Must be absolute -- see capture_marble_dataset.py's out_root comment
     # for why (MARBLE_AGENT_CALL_LOG resolves against the subprocess's cwd,
@@ -131,13 +160,15 @@ def main() -> None:
 
     python = sys.executable
     env = os.environ.copy()
-    env["MARBLE_OLLAMA_PROXY_URL"] = f"https://127.0.0.1:{args.proxy_port}"
+    env["MARBLE_LLM_PROXY_URL"] = f"https://127.0.0.1:{args.proxy_port}"
+    env["MARBLE_LLM_MODEL"] = args.model
     (MARBLE_DIR / "logs").mkdir(exist_ok=True)
     (MARBLE_DIR / "result").mkdir(exist_ok=True)
 
     print(f"starting TLS proxy on :{args.proxy_port} and continuous tcpdump...")
     proxy = subprocess.Popen(
-        [python, str(ROOT / "scripts" / "tls_ollama_proxy.py"), "--listen-port", str(args.proxy_port)],
+        [python, str(ROOT / "scripts" / "tls_ollama_proxy.py"), "--listen-port", str(args.proxy_port),
+         "--upstream-host", server_host, "--upstream-port", str(server_port)],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     time.sleep(1.0)
@@ -193,7 +224,7 @@ def main() -> None:
             for category in args.categories:
                 for topology in args.topologies:
                     for repetition_id in rep_range:
-                        key = (category, task_id, topology, repetition_id)
+                        key = (args.model, category, task_id, topology, repetition_id)
                         if key in done:
                             continue
                         if tcpdump.poll() is not None:
@@ -238,7 +269,7 @@ def main() -> None:
                                 if h not in seen_hashes:
                                     seen_hashes.add(h)
                                     bucket.append(p)
-                            base_name = f"{category}_{topology}_ollama-llama3.2-3b_{task_id:03d}_rep{repetition_id}"
+                            base_name = f"{category}_{topology}_{model_tag(args.model)}_{task_id:03d}_rep{repetition_id}"
                             if bucket:
                                 out_pcap_path = str(llm_dir / f"{base_name}.pcap")
                                 wrpcap(out_pcap_path, bucket)
@@ -254,7 +285,7 @@ def main() -> None:
                         with index_path.open("a", newline="") as f:
                             csv.DictWriter(f, fieldnames=FIELDNAMES).writerow({
                                 "category": category, "task_id": task_id, "repetition_id": repetition_id,
-                                "model": MODEL_NAME, "topology": topology,
+                                "model": args.model, "topology": topology,
                                 "llm_pcap": out_pcap_path, "llm_packets": n_packets,
                                 "agent_calls_json": calls_path,
                             })
