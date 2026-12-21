@@ -72,7 +72,7 @@ Edit the top of `main.py`:
 | ---------------- | --------------------------- | ---------------------------------- |
 | `MODEL`          | `MegaScience/Qwen3-14B-MegaScience` | HuggingFace model ID        |
 | `DOCKER_NETWORK` | `llm-net-cfpp`              | Isolated Docker bridge network     |
-| `GPU_DEVICE`     | `device=1`                  | GPU device for Docker              |
+| `GPU_DEVICE`     | `device=1`                  | GPU device for Docker. `None` runs on the CPU, for testing only (see the main README) |
 | `MAX_TOKENS`     | `2048`                      | Max generated tokens               |
 
 ## Usage

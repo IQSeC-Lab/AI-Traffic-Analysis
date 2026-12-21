@@ -77,7 +77,7 @@ Edit the top of `main.py`:
 | ---------------- | -------------------------------- | ---------------------------------- |
 | `MODEL`          | `Intel/neural-chat-7b-v3-3`     | HuggingFace model ID (uncomment one) |
 | `DOCKER_NETWORK` | `llm-net-sca-1`                 | Isolated Docker bridge network     |
-| `GPU_DEVICE`     | `device=0`                      | GPU device for Docker              |
+| `GPU_DEVICE`     | `device=0`                      | GPU device for Docker. `None` runs on the CPU, for testing only (see the main README) |
 | `MAX_TOKENS`     | `2048`                           | Max generated tokens               |
 
 ## Usage
