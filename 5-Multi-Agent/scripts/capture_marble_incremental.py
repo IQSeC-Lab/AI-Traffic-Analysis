@@ -197,7 +197,9 @@ def main() -> None:
         # a task, 0 read incrementally, all 665 appeared only after the
         # whole process exited and forced tcpdump's buffer to flush).
         ["sudo", "-n", "tcpdump", "-U", "-i", args.iface, "-w", str(raw_pcap), f"tcp port {args.proxy_port}"],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        # stdin=DEVNULL keeps sudo away from the terminal; otherwise it can leave
+        # the terminal in a mode where printed lines no longer start at the left edge.
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     time.sleep(1.0)
 
@@ -303,7 +305,7 @@ def main() -> None:
         if reader_holder["reader"] is not None:
             reader_holder["reader"].close()
         proxy.terminate()
-        subprocess.run(["sudo", "-n", "kill", str(tcpdump.pid)], capture_output=True)
+        subprocess.run(["sudo", "-n", "kill", str(tcpdump.pid)], stdin=subprocess.DEVNULL, capture_output=True)
         time.sleep(1.0)
         print(f"tcpdump pid (clean up manually if still running): {tcpdump.pid}")
 
