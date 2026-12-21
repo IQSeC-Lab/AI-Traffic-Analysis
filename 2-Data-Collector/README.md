@@ -41,15 +41,15 @@ On first run, this builds the `llm-toolbox-baseline` Docker image and creates th
 
 ## Configuration
 
-Edit the top of `main.py`:
+Set with command-line options (`python3 main.py --help` lists them all):
 
-| Variable         | Default                    | Description                        |
-| ---------------- | -------------------------- | ---------------------------------- |
-| `MODEL`          | `Qwen/Qwen2.5-7B-Instruct` | HuggingFace model ID              |
-| `DOCKER_NETWORK` | `llm-net1`                 | Isolated Docker bridge network     |
-| `GPU_DEVICE`     | `device=0`                 | GPU device for Docker. `None` runs on the CPU, for testing only (see the main README) |
-| `MAX_TOKENS`     | `2048`                     | Max generated tokens               |
-| `SERVER_TIMEOUT` | `900`                      | Inference server timeout (seconds) |
+| Option | Description |
+| ------ | ----------- |
+| `-p`, `--prompt N` | Run only prompt `N`. Without it, all prompts run once |
+| `-r`, `--repeat N` | How many times to run that prompt (default: 100) |
+| `--model ID` | HuggingFace model to run (default: `Qwen/Qwen2.5-7B-Instruct`) |
+| `--gpu N` | GPU to use (default: `0`) |
+| `--cpu` | Run without a GPU, for testing only |
 
 ## Usage
 

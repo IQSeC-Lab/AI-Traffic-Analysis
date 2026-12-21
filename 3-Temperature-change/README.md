@@ -7,26 +7,17 @@ Variant of the data collector that runs the same traffic capture experiment at a
 | File                    | Purpose                                                                   |
 | ----------------------- | ------------------------------------------------------------------------- |
 | `main.py`               | Orchestrator — same as 2-Data-Collector                                  |
-| `inference_server.py`   | FastAPI server with **hardcoded temperature** for streaming generation    |
+| `inference_server.py`   | FastAPI server; samples at the temperature given with `--temperature`     |
 | `client.py`             | SSE stream consumer with per-chunk timing (same as 2-Data-Collector)     |
 | `Dockerfile.llmtool`    | Builds the `llm-toolbox-temperature` Docker image                                     |
 
-## Where to Change the Temperature
+## Setting the Temperature
 
-The temperature is set in **`inference_server.py`** at the top of the file:
+Pass it with `--temperature` (default `0.9`). `main.py` hands it to the inference server, so no file needs editing:
 
-```python
-# ── Sampling temperature (change this between runs) ──────────────────────────
-TEMPERATURE = 0.9
-# ─────────────────────────────────────────────────────────────────────────────
+```bash
+python3 main.py --temperature 0.3
 ```
-
-Both the streaming endpoint (`/generate`) and the sync endpoint (`/generate/sync`) reference this single `TEMPERATURE` variable.
-
-## How to Change the Temperature
-
-1. Edit `TEMPERATURE` at the top of `inference_server.py`
-2. Run `python3 main.py` — the Docker image is rebuilt automatically on each run, so the new value takes effect immediately
 
 ### Common Temperature Values
 
@@ -41,14 +32,16 @@ Both the streaming endpoint (`/generate`) and the sync endpoint (`/generate/sync
 
 ## Configuration
 
-Edit the top of `main.py`:
+Set with command-line options (`python3 main.py --help` lists them all):
 
-| Variable         | Default                     | Description                        |
-| ---------------- | --------------------------- | ---------------------------------- |
-| `MODEL`          | `MegaScience/Qwen3-14B-MegaScience` | HuggingFace model ID        |
-| `DOCKER_NETWORK` | `llm-net-temp`              | Isolated Docker bridge network     |
-| `GPU_DEVICE`     | `device=0`                  | GPU device for Docker. `None` runs on the CPU, for testing only (see the main README) |
-| `MAX_TOKENS`     | `2048`                      | Max generated tokens               |
+| Option | Description |
+| ------ | ----------- |
+| `-p`, `--prompt N` | Run only prompt `N`. Without it, all prompts run once |
+| `-r`, `--repeat N` | How many times to run that prompt (default: 100) |
+| `--model ID` | HuggingFace model to run (default: `MegaScience/Qwen3-14B-MegaScience`) |
+| `--gpu N` | GPU to use (default: `0`) |
+| `--cpu` | Run without a GPU, for testing only |
+| `--temperature T` | Sampling temperature, e.g. `0.3`, `0.5`, `0.7`; `0` = greedy (default: `0.9`) |
 
 ## Usage
 
@@ -57,20 +50,19 @@ Edit the top of `main.py`:
 python3 ../1-Model_downloader/downloader.py --model MegaScience/Qwen3-14B-MegaScience \
   --revision c368889e34dc2238a37277d96802326221441b2b
 
-# Run all 60 prompts at the configured temperature
-python3 main.py
+# Run all 60 prompts at temperature 0.3
+python3 main.py --temperature 0.3
 
 # Run a single prompt N times
-python3 main.py --prompt 1 --repeat 100
+python3 main.py --temperature 0.3 --prompt 1 --repeat 100
 ```
 
 ## Typical Workflow for Temperature Comparison
 
 The published dataset covers temperatures `0.3`, `0.5` and `0.7`. For each one:
 
-1. Set `TEMPERATURE` in `inference_server.py`
-2. Run `python3 main.py`
-3. Move the results away. The temperature is not in the file names, so `main.py` refuses to run if it would overwrite existing captures:
+1. Run `python3 main.py --temperature 0.3`
+2. Move the results away. The temperature is not in the file names, so `main.py` refuses to run if it would overwrite existing captures:
 
 ```bash
 mv captures captures-temp03

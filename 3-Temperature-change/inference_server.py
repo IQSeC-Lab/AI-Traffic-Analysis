@@ -26,9 +26,8 @@ import uvicorn
 
 app = FastAPI()
 
-# ── Sampling temperature (change this between runs) ──────────────────────────
+# Sampling temperature. main.py passes it with --temperature (default 0.9)
 TEMPERATURE = 0.9
-# ─────────────────────────────────────────────────────────────────────────────
 
 MODEL_NAME = None
 model      = None
@@ -160,12 +159,16 @@ def load_model(model_path: str, model_name: str):
 
 
 def main():
+    global TEMPERATURE
     ap = argparse.ArgumentParser()
     ap.add_argument("--model-name", required=True, help="Human-readable model label")
     ap.add_argument("--model-path", required=True, help="Absolute path inside container")
     ap.add_argument("--host",       default="0.0.0.0")
     ap.add_argument("--port",       type=int, default=8000)
+    ap.add_argument("--temperature", type=float, default=TEMPERATURE, help="Sampling temperature; 0 = greedy")
     args = ap.parse_args()
+    TEMPERATURE = args.temperature
+    print(f"[server] Temperature: {TEMPERATURE}", flush=True)
     load_model(args.model_path, args.model_name)
     uvicorn.run(app, host=args.host, port=args.port)
 

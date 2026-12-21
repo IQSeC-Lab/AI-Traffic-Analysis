@@ -66,7 +66,20 @@ MODEL = "Intel/neural-chat-7b-v3-3"
 # Names this experiment's image and containers, so experiments can run side by side
 STAGE          = "scalability"
 DOCKER_NETWORK = "llm-net-sca-1"
-GPU_DEVICE     = "device=0"   # None = no GPU, run on the CPU (slow; for testing on e.g. a Mac)
+GPU_DEVICE     = "device=0"   # default GPU; --gpu N or --cpu override it
+# Command-line options override the defaults above, so this file never needs editing:
+#   --model <HuggingFace id>   --gpu <N>   --cpu   (see main() or run with --help)
+_pre = argparse.ArgumentParser(add_help=False)
+_pre.add_argument("--model")
+_pre.add_argument("--gpu", type=int)
+_pre.add_argument("--cpu", action="store_true")
+_cli, _ = _pre.parse_known_args()
+if _cli.model:
+    MODEL = _cli.model
+if _cli.gpu is not None:
+    GPU_DEVICE = f"device={_cli.gpu}"
+if _cli.cpu:
+    GPU_DEVICE = None
 GPU_FLAG       = f"--gpus \"{GPU_DEVICE}\" " if GPU_DEVICE else ""
 INFERENCE_PORT = 8000
 MAX_TOKENS     = 2048
@@ -490,6 +503,7 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
+  python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu -p 1 -r 1   # quick test without a GPU
   python3 main.py                    # Run all prompts once (default)
   python3 main.py -p 1 -r 100        # Send prompt #1, 100 times
   python3 main.py --prompt 5 --repeat 50   # Send prompt #5, 50 times
@@ -506,6 +520,20 @@ Examples:
         type=int,
         default=100,
         help="Number of times to repeat the selected prompt (default: 100)."
+    )
+    parser.add_argument(
+        "--model",
+        help=f"HuggingFace model ID to run (default: {MODEL}). Download it first with 1-Model_downloader."
+    )
+    parser.add_argument(
+        "--gpu",
+        type=int,
+        help="Index of the GPU to use, e.g. 0 or 1 (default: the one set in GPU_DEVICE)."
+    )
+    parser.add_argument(
+        "--cpu",
+        action="store_true",
+        help="Run without a GPU (slow; for testing the pipeline only, not for data)."
     )
     args = parser.parse_args()
 

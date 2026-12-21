@@ -14,7 +14,7 @@ Tests how well LLM traffic fingerprints **scale across models**. The same set of
 
 ## Models Under Test
 
-The following models are defined in `main.py`. Uncomment one at a time to test:
+Run one model at a time, chosen with `--model` (default: `Intel/neural-chat-7b-v3-3`):
 
 | Size Tier | Models                                                                    |
 | --------- | ------------------------------------------------------------------------- |
@@ -71,14 +71,15 @@ Builds the `llm-toolbox-scalability` Docker image and creates the `llm-net-sca-1
 
 ## Configuration
 
-Edit the top of `main.py`:
+Set with command-line options (`python3 main.py --help` lists them all):
 
-| Variable         | Default                          | Description                        |
-| ---------------- | -------------------------------- | ---------------------------------- |
-| `MODEL`          | `Intel/neural-chat-7b-v3-3`     | HuggingFace model ID (uncomment one) |
-| `DOCKER_NETWORK` | `llm-net-sca-1`                 | Isolated Docker bridge network     |
-| `GPU_DEVICE`     | `device=0`                      | GPU device for Docker. `None` runs on the CPU, for testing only (see the main README) |
-| `MAX_TOKENS`     | `2048`                           | Max generated tokens               |
+| Option | Description |
+| ------ | ----------- |
+| `-p`, `--prompt N` | Run only prompt `N`. Without it, all prompts run once |
+| `-r`, `--repeat N` | How many times to run that prompt (default: 100) |
+| `--model ID` | HuggingFace model to run (default: `Intel/neural-chat-7b-v3-3`) |
+| `--gpu N` | GPU to use (default: `0`) |
+| `--cpu` | Run without a GPU, for testing only |
 
 ## Usage
 
@@ -106,22 +107,20 @@ Sends each of the 10 prompts 10 times (configurable via `REPEATS` in `r1.py`).
 
 For each model:
 
-1. Uncomment the desired `MODEL` in `main.py`
-2. Ensure the model is downloaded: `python3 ../1-Model_downloader/downloader.py --model <MODEL> --revision <COMMIT>` (commits are in `downloader.sh`)
-3. Run: `python3 main.py` or `python3 r1.py`
-4. Save the resulting `captures/` and `logs/` with the model name
-5. Repeat for the next model
+1. Ensure the model is downloaded: `python3 ../1-Model_downloader/downloader.py --model <MODEL> --revision <COMMIT>` (commits are in `downloader.sh`)
+2. Run: `python3 main.py --model <MODEL>` or `python3 r1.py --model <MODEL>`
+3. Save the resulting `captures/` and `logs/` with the model name
+4. Repeat for the next model
 
 Example:
 
 ```bash
-# Rename output dirs between runs to avoid overwriting
-python3 main.py
+# Rename output dirs between runs to keep each model separate
+python3 main.py --model Intel/neural-chat-7b-v3-3
 mv captures captures-intel-neural-chat
 mv logs logs-intel-neural-chat
 
-# Switch model in main.py, then:
-python3 main.py
+python3 main.py --model Qwen/Qwen2.5-7B-Instruct
 mv captures captures-qwen25-7b
 mv logs logs-qwen25-7b
 ```

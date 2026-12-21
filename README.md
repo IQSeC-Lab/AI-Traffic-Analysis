@@ -61,10 +61,10 @@ Baseline experiment: captures streaming traffic for **60 prompts** across 6 cate
 
 ### 3-Temperature-change
 
-Identical to 2-Data-Collector but with a **configurable `TEMPERATURE` variable** at the top of `inference_server.py`. Enables measuring how sampling temperature (0.0–1.0+) affects inter-token timing, packet sizes, and stream duration.
+Identical to 2-Data-Collector but with the **sampling temperature** set by `--temperature`, e.g. `python3 main.py --temperature 0.3`. Measures how temperature affects inter-token timing, packet sizes, and stream duration.
 
 - Default model: `MegaScience/Qwen3-14B-MegaScience`
-- Current temperature: `0.9` (editable at `inference_server.py:30`); the published dataset covers `0.3`, `0.5` and `0.7`
+- Default temperature: `0.9`; the published dataset covers `0.3`, `0.5` and `0.7`
 
 ### 4-Crafted-Prompts
 
@@ -188,16 +188,11 @@ To check that the pipeline runs before using a GPU machine, for example on a lap
 python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct   # about 1 GB
 ```
 
-Then set these two lines at the top of the experiment's `main.py`, and run one prompt once:
-
-```python
-MODEL      = "Qwen/Qwen2.5-0.5B-Instruct"
-GPU_DEVICE = None    # no GPU: run on the CPU
-```
+Then run one prompt once on the CPU:
 
 ```bash
 cd 2-Data-Collector
-python3 main.py --prompt 1 --repeat 1
+python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu --prompt 1 --repeat 1
 ```
 
 This tests the Docker setup, the traffic capture and the outputs. The token timing on a CPU is very different from a GPU, so do not use these captures as data.
@@ -233,21 +228,18 @@ The client emits one JSON line per prompt. Its `timing` list is what `-timing.js
 
 ## VI. Configuration Reference
 
-All experiments share these variables (set at the top of each `main.py`):
+Every experiment is configured with command-line options; `python3 main.py --help` lists them. Without options, each runs the setup used in the paper.
 
-| Variable         | Description                            |
-| ---------------- | -------------------------------------- |
-| `MODEL`          | HuggingFace model ID                   |
-| `DOCKER_NETWORK` | Isolated Docker bridge network name    |
-| `GPU_DEVICE`     | GPU device for Docker (`device=0`; `device=1` in 4-Crafted-Prompts). `None` runs on the CPU, for testing only |
-| `MAX_TOKENS`     | Max tokens to generate (default: 2048) |
-| `INFERENCE_PORT` | FastAPI server port (default: 8000)    |
+| Option                | Description                                                         |
+| --------------------- | ------------------------------------------------------------------- |
+| `-p`, `--prompt N`    | Run only prompt `N`. Without it, all prompts run once               |
+| `-r`, `--repeat N`    | How many times to run the prompt given with `--prompt` (default: 100) |
+| `--model ID`          | HuggingFace model ID to run. Download it first with `1-Model_downloader` |
+| `--gpu N`             | GPU to use (default: 0; 1 in 4-Crafted-Prompts)                     |
+| `--cpu`               | Run without a GPU, for testing only                                  |
+| `--temperature T`     | 3-Temperature-change only: sampling temperature (default: 0.9)       |
 
-Additional per-experiment variables:
-
-| Experiment           | Variable             | Description                                            |
-| -------------------- | -------------------- | ------------------------------------------------------ |
-| 3-Temperature-change | `TEMPERATURE`        | Sampling temperature (top of `inference_server.py`)    |
+The `r1.py` batch scripts accept `--model`, `--gpu` and `--cpu` too, and pass them on to `main.py`.
 
 <br />
 

@@ -49,7 +49,7 @@ Each crafted prompt combines a **base question** (logical reasoning / puzzle) wi
 
 ## Prerequisites
 
-- NVIDIA GPU with drivers. The default is the second GPU (`device=1`); on a single-GPU machine set `GPU_DEVICE = "device=0"` in `main.py`
+- NVIDIA GPU with drivers. The default is the second GPU (`device=1`); on a single-GPU machine run with `--gpu 0`
 - Docker with GPU access (`nvidia-container-toolkit`)
 - Python 3.10+ on the host
 - Model pre-downloaded (see `1-Model_downloader`)
@@ -66,14 +66,15 @@ Builds the `llm-toolbox-crafted` Docker image and creates the `llm-net-cfpp` iso
 
 ## Configuration
 
-Edit the top of `main.py`:
+Set with command-line options (`python3 main.py --help` lists them all):
 
-| Variable         | Default                     | Description                        |
-| ---------------- | --------------------------- | ---------------------------------- |
-| `MODEL`          | `MegaScience/Qwen3-14B-MegaScience` | HuggingFace model ID        |
-| `DOCKER_NETWORK` | `llm-net-cfpp`              | Isolated Docker bridge network     |
-| `GPU_DEVICE`     | `device=1`                  | GPU device for Docker. `None` runs on the CPU, for testing only (see the main README) |
-| `MAX_TOKENS`     | `2048`                      | Max generated tokens               |
+| Option | Description |
+| ------ | ----------- |
+| `-p`, `--prompt N` | Run only prompt `N`. Without it, all prompts run once |
+| `-r`, `--repeat N` | How many times to run that prompt (default: 100) |
+| `--model ID` | HuggingFace model to run (default: `MegaScience/Qwen3-14B-MegaScience`) |
+| `--gpu N` | GPU to use (default: `1`) |
+| `--cpu` | Run without a GPU, for testing only |
 
 ## Usage
 

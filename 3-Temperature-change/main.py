@@ -53,7 +53,24 @@ MODEL = "MegaScience/Qwen3-14B-MegaScience"
 # Names this experiment's image and containers, so experiments can run side by side
 STAGE          = "temperature"
 DOCKER_NETWORK = "llm-net-temp"
-GPU_DEVICE     = "device=0"   # None = no GPU, run on the CPU (slow; for testing on e.g. a Mac)
+GPU_DEVICE     = "device=0"   # default GPU; --gpu N or --cpu override it
+TEMPERATURE    = 0.9          # sampling temperature; --temperature T overrides it
+# Command-line options override the defaults above, so this file never needs editing:
+#   --model <HuggingFace id>   --gpu <N>   --cpu   --temperature <T>   (run with --help)
+_pre = argparse.ArgumentParser(add_help=False)
+_pre.add_argument("--model")
+_pre.add_argument("--gpu", type=int)
+_pre.add_argument("--cpu", action="store_true")
+_pre.add_argument("--temperature", type=float)
+_cli, _ = _pre.parse_known_args()
+if _cli.model:
+    MODEL = _cli.model
+if _cli.gpu is not None:
+    GPU_DEVICE = f"device={_cli.gpu}"
+if _cli.cpu:
+    GPU_DEVICE = None
+if _cli.temperature is not None:
+    TEMPERATURE = _cli.temperature
 GPU_FLAG       = f"--gpus \"{GPU_DEVICE}\" " if GPU_DEVICE else ""
 INFERENCE_PORT = 8000
 MAX_TOKENS     = 2048
@@ -462,7 +479,8 @@ def start_inference() -> str:
         f"--shm-size 2g "
         f"llm-toolbox-{STAGE} python /app/inference_server.py "
         f"--model-name \"{MODEL}\" "
-        f"--model-path \"{MODEL_CONTAINER_PATH}\""
+        f"--model-path \"{MODEL_CONTAINER_PATH}\" "
+        f"--temperature {TEMPERATURE}"
     )
     must(cmd, "start inference server")
     log(f"[inference] ✓ Container started: {cname}")
@@ -678,6 +696,8 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
+  python3 main.py --temperature 0.3                  # all prompts at temperature 0.3
+  python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu -p 1 -r 1   # quick test without a GPU
   python3 main.py                    # Run all prompts once (default)
   python3 main.py -p 1 -r 100        # Send prompt #1, 100 times
   python3 main.py --prompt 5 --repeat 50   # Send prompt #5, 50 times
@@ -695,6 +715,25 @@ Examples:
         default=100,
         help="Number of times to repeat the selected prompt (default: 100)."
     )
+    parser.add_argument(
+        "--model",
+        help=f"HuggingFace model ID to run (default: {MODEL}). Download it first with 1-Model_downloader."
+    )
+    parser.add_argument(
+        "--gpu",
+        type=int,
+        help="Index of the GPU to use, e.g. 0 or 1 (default: the one set in GPU_DEVICE)."
+    )
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        help=f"Sampling temperature, e.g. 0.3, 0.5 or 0.7; 0 = greedy (default: {TEMPERATURE})."
+    )
+    parser.add_argument(
+        "--cpu",
+        action="store_true",
+        help="Run without a GPU (slow; for testing the pipeline only, not for data)."
+    )
     args = parser.parse_args()
 
     log("=" * 60)
@@ -702,6 +741,7 @@ Examples:
     log(f"Model   : {MODEL}")
     log(f"Network : {DOCKER_NETWORK}  (--internal bridge, no internet routing)")
     log(f"GPU     : {GPU_DEVICE or 'none (CPU only)'}")
+    log(f"Temp    : {TEMPERATURE}")
     log("=" * 60)
 
     validate_model_dir()
