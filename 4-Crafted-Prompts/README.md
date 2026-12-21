@@ -28,7 +28,7 @@ The model is found the same way as in 2-Data-Collector (see [Where the model com
 | **GPU** | NVIDIA GPU, drivers, and `nvidia-container-toolkit` so Docker can use it | None |
 | **Model** | `MegaScience/Qwen3-14B-MegaScience` (59 GB download; stored in 32-bit, so about 60 GB GPU memory) | `Qwen/Qwen2.5-0.5B-Instruct` (1 GB) |
 | **Disk** | Model + a few GB for the Docker images | Same |
-| **Time per prompt** | Seconds to a few minutes | About 1–3 minutes with the 0.5B model |
+| **Time per prompt** | Seconds to a few minutes | About 1–3 minutes with the 0.5B model; up to about 7 when the answer is long |
 
 Plus, on the host: Python 3.10+ and the packages in `requirements.txt` (see [Quick Start](../README.md#iv-quick-start) in the main README).
 

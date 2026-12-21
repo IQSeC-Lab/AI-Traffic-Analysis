@@ -45,7 +45,7 @@ Without `--model`, `main.py` uses `Qwen/Qwen2.5-7B-Instruct`, so that model must
 | **GPU** | NVIDIA GPU, drivers, and `nvidia-container-toolkit` so Docker can use it | None |
 | **Model** | `Qwen/Qwen2.5-7B-Instruct` (15 GB download, about 15 GB GPU memory) | `Qwen/Qwen2.5-0.5B-Instruct` (1 GB) |
 | **Disk** | Model + a few GB for the Docker images | Same |
-| **Time per prompt** | Seconds to a minute | About 1–3 minutes with the 0.5B model |
+| **Time per prompt** | Seconds to a minute | About 1–3 minutes with the 0.5B model; up to about 7 when the answer is long |
 
 Plus, on the host: Python 3.10+ and the packages in `requirements.txt` (see [Quick Start](../README.md#iv-quick-start) in the main README).
 

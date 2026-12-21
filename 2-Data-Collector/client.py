@@ -62,7 +62,7 @@ def send_prompt(host: str, port: int, prompt: str, index: int, max_tokens: int):
     timing = []  # [{"t": cumulative_seconds, "dt": inter_token_seconds, "text": token}, ...]
 
     try:
-        conn = http.client.HTTPConnection(host, port, timeout=300)
+        conn = http.client.HTTPConnection(host, port, timeout=1800)   # max silence between chunks; slow CPU runs can be silent for minutes
         conn.request(
             "POST", url, body=body,
             headers={

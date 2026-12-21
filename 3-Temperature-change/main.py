@@ -557,6 +557,9 @@ def stop_capture(tc_cname: str):
 
 
 
+FAILED = []   # prompts whose answer was not received; listed at the end of the run
+
+
 def send_prompt_via_client(prompt: str, index: int) -> str | None:
     """
     Write the prompt to a file, mount it into a client container,
@@ -582,7 +585,11 @@ def send_prompt_via_client(prompt: str, index: int) -> str | None:
     log(f"[client] Sending prompt {prompt_label(index)}...")
     out, err, rc = run_cmd(cmd)
     if rc != 0:
-        log(f"[client] Error on prompt #{index}: {err.strip()[:300]}")
+        detail = (err.strip() + "\n" + out.strip()).strip()
+        log(f"[client] ✗ Error on prompt {prompt_label(index)} (exit code {rc}):\n{detail[-1500:]}")
+        if "timed out" in detail:
+            log("[client]   The server sent nothing for 30 minutes. See 'timed out' in Troubleshooting in the main README.")
+        FAILED.append(prompt_label(index))
         return None
     try:
         # Last JSON line is the result printed by client.py
@@ -593,7 +600,8 @@ def send_prompt_via_client(prompt: str, index: int) -> str | None:
         timing_path.write_text(json.dumps(result.get("timing")))
         return result.get("response")
     except Exception:
-        log(f"[client] Could not parse client output: {out[:300]}")
+        log(f"[client] ✗ Could not parse client output: {out[:300]}")
+        FAILED.append(prompt_label(index))
         return None
 
 
@@ -805,7 +813,11 @@ Examples:
             run_experiment_for_prompt(prompt, i)
 
     log("=" * 60)
-    log("✓ Experiment complete!")
+    if FAILED:
+        log(f"⚠ Experiment finished, but {len(FAILED)} prompt(s) got no answer: {', '.join(FAILED)}")
+        log("  Their captures are incomplete; check_output.py marks them FAIL. Delete them and run those prompts again.")
+    else:
+        log("✓ Experiment complete!")
     log("=" * 60)
 
 
