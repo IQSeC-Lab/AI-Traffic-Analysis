@@ -85,36 +85,7 @@ See [4-Crafted-Prompts/README.md](4-Crafted-Prompts/README.md) for the full guid
 
 ### Scalability: accuracy as more models are added
 
-This part of the paper needs no separate code: it uses data from [2-Data-Collector](2-Data-Collector/README.md) collected with many models. It measures how classifier accuracy changes as the number of models, the classes, grows. A classifier is only ever tested on models it was trained on.
-
-**1.** Download the models, all 19 at their pinned commits (about 390 GB):
-
-```bash
-bash 1-Model_downloader/downloader.sh
-```
-
-**2.** For each model, send the 10 code-generation prompts (prompts 11–20 of 2-Data-Collector), 10 times each. This gives 100 captures per model. From inside `2-Data-Collector`:
-
-```bash
-python3 r1.py --prompts 11-20 --repeat 10 --model HaolunLi/LLaMA-3.2-3B-SRL
-mv captures captures-LLaMA-3.2-3B-SRL && mv logs logs-LLaMA-3.2-3B-SRL
-```
-
-Repeat these two lines with each model ID from the table below. Every run starts with an empty `captures/` folder, and the file names include the model name, so the captures of different models never mix.
-
-**3.** Choose sets of models of growing size, for example 5, 10, 15 and 20 models. For each set, train your classifier on part of the captures of those models, with one class per model, and test it on the rest of the captures of the same models. Plot accuracy against the number of models.
-
-The paper used these models, spanning 3B–14B parameters and several architectures:
-
-| Size | Models |
-| ---- | ------ |
-| ~3B  | `HaolunLi/LLaMA-3.2-3B-SRL`, `Xtra-Computing/XtraGPT-3B`, `LaaLM/LaaLM-exp-v1`, `OpceanAI/Yuuki-NxG` |
-| ~4B  | `unsloth/Phi-4-mini-reasoning`, `PatronusAI/glider`, `sail/Sailor-4B`, `Qwen/Qwen1.5-4B-Chat` |
-| ~7B  | `nvidia/AceReason-Nemotron-1.1-7B`, `Qwen/Qwen2.5-7B-Instruct`, `Intel/neural-chat-7b-v3-3`, `mistralai/Mistral-7B-Instruct-v0.2` |
-| ~8B  | `typhoon-ai/llama3.1-typhoon2-8b-instruct`, `rfrancu/LLMTwin-Llama-3.1-8B`, `allenai/Llama-3.1-Tulu-3-8B`, `dphn/dolphin-2.9-llama3-8b` |
-| ~14B | `Qwen/Qwen3-14B-Base`, `MegaScience/Qwen3-14B-MegaScience`, `TeichAI/Qwen3-14B-Gemini-3-Pro-Preview-High-Reasoning-Distill`, `0xA50C1A1/Qwen3-14B-Heretic` |
-
-`0xA50C1A1/Qwen3-14B-Heretic` is not publicly available on HuggingFace (checked December 2026), so that row cannot be fully reproduced. The captures from the paper are in the [dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis), so you can also test your classifier without collecting the data.
+The scalability experiments in the paper need no separate code. Collect traffic from different LLMs with [2-Data-Collector](2-Data-Collector/README.md), then train and test your classifier on sets with more and more models, one class per model, and see how its accuracy changes as their number grows. The paper used the 19 public models in [downloader.sh](1-Model_downloader/downloader.sh).
 
 <!-- ## Architecture
 
