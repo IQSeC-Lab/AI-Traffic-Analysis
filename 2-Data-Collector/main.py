@@ -431,10 +431,20 @@ def check_docker():
     raise RuntimeError(f"[setup] 'docker info' failed:\n{err.strip()}")
 
 
+def prompt_label(index: int) -> str:
+    """Repeat mode numbers files prompt x 1000 + iteration; say which is which."""
+    if index >= 1000:
+        return f"#{index // 1000} (iteration {index % 1000}, files p{index})"
+    return f"#{index}"
+
+
 def ensure_image():
-    log(f"[setup] Building llm-toolbox-{STAGE} Docker image...")
+    log(f"[setup] Building llm-toolbox-{STAGE} Docker image (the first time this takes several minutes)...")
     Path("Dockerfile.llmtool").write_text(DOCKERFILE)
-    must(f"docker build -t llm-toolbox-{STAGE} -f Dockerfile.llmtool .", "docker build llm-toolbox")
+    # Not captured, so Docker's build progress shows live
+    rc = subprocess.run(f"docker build -t llm-toolbox-{STAGE} -f Dockerfile.llmtool .", shell=True).returncode
+    if rc != 0:
+        raise RuntimeError(f"[setup] docker build failed (rc={rc}); see the build output above.")
     run_cmd("docker pull nicolaka/netshoot >/dev/null 2>&1 || true")
     log("[setup] ✓ Images ready.")
 
@@ -553,7 +563,7 @@ def send_prompt_via_client(prompt: str, index: int) -> str | None:
         f"--max-tokens {MAX_TOKENS} "
         f"--prompt-file /prompts/prompt_{index:02d}.txt"
     )
-    log(f"[client] Sending prompt #{index}...")
+    log(f"[client] Sending prompt {prompt_label(index)}...")
     out, err, rc = run_cmd(cmd)
     if rc != 0:
         log(f"[client] Error on prompt #{index}: {err.strip()[:300]}")
@@ -562,7 +572,7 @@ def send_prompt_via_client(prompt: str, index: int) -> str | None:
         # Last JSON line is the result printed by client.py
         last_json_line = [l for l in out.strip().splitlines() if l.startswith("{")][-1]
         result = json.loads(last_json_line)
-        log(f"[client] ✓ Prompt #{index} response received")
+        log(f"[client] ✓ Prompt {prompt_label(index)} response received")
         timing_path = LOGS_DIR / f"{MODEL_SAFE}-p{index:02d}-timing.json"
         timing_path.write_text(json.dumps(result.get("timing")))
         return result.get("response")

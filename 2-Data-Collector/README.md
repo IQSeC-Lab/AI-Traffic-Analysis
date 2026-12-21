@@ -1,83 +1,143 @@
-# 2-Data Collector
+# 2-Data-Collector
 
-Orchestrates LLM inference traffic capture experiments within an isolated Docker network. For each prompt, it spins up a fresh inference container + a sidecar `tcpdump` container, sends the prompt via SSE streaming (mimicking ChatGPT), saves the PCAP and logs, then tears everything down.
+The baseline experiment. It sends **60 prompts** to an LLM, one at a time, and records the network traffic of each streamed answer as a PCAP file, together with the prompt, the answer and the timing of every streamed word.
 
-## Project Files
+<br />
 
-| File                    | Purpose                                                                   |
-| ----------------------- | ------------------------------------------------------------------------- |
-| `main.py`               | Orchestrator — builds image, creates network, runs experiment, saves outputs |
-| `inference_server.py`   | FastAPI server that loads a HuggingFace model and streams tokens via SSE  |
-| `client.py`             | Connects to the inference server, sends a prompt, reads the SSE stream chunk-by-chunk, and records per-chunk timing |
-| `r1.py`                 | Helper script to batch-run a range of prompts (100 repeats each)          |
-| `Dockerfile.llmtool`    | Builds the `llm-toolbox-baseline` image (Python 3.10-slim + torch + transformers) |
+## I. How it works
 
-## Prerequisites
+Everything runs in Docker containers on one isolated Docker network (`llm-net1`, no internet access). For each prompt, `main.py`:
 
-- NVIDIA GPU with drivers
-- Docker with GPU access (`nvidia-container-toolkit`)
-- Python 3.10+ on the host
-- Host Python packages: `pip install -r requirements.txt` from the repo root
-- HuggingFace token for gated models (set via `--token` flag or `HF_TOKEN` env var)
+1. starts a fresh **model container** that loads the model from `models/` and serves it over HTTP (`inference_server.py`, port 8000);
+2. starts a **`tcpdump` container** that shares the model container's network and records all its traffic to `captures/`;
+3. starts a **client container** that sends the prompt and reads the answer as it is streamed back, word by word (`client.py`);
+4. saves the prompt, answer and timing to `logs/`, then removes all three containers.
 
-## Setup
+Each prompt gets a new model container, so no state carries over from one prompt to the next.
 
-**1. Download a model** (uses the script from `1-Model_downloader`):
+<br />
+
+## II. What you need
+
+| | GPU run (for data) | CPU run (for testing only) |
+| --- | --- | --- |
+| **Docker** | Installed, running, usable without `sudo` | Same. On macOS/Windows: Docker Desktop, started |
+| **GPU** | NVIDIA GPU, drivers, and `nvidia-container-toolkit` so Docker can use it | None |
+| **Model** | `Qwen/Qwen2.5-7B-Instruct` (15 GB download, about 15 GB GPU memory) | `Qwen/Qwen2.5-0.5B-Instruct` (1 GB) |
+| **Disk** | Model + a few GB for the Docker images | Same |
+| **Time per prompt** | Seconds to a minute | About 1–3 minutes with the 0.5B model |
+
+Plus, on the host: Python 3.10+ and the packages in `requirements.txt` (see [Quick Start](../README.md#iv-quick-start) in the main README).
+
+**Use the CPU run only to check that everything works.** The timing of a model on a CPU is very different from a GPU, so CPU captures are not comparable with the paper's data.
+
+HPC clusters that have no Docker (only Apptainer/Singularity) are not supported. Check with `docker --version` and `docker info`.
+
+<br />
+
+## III. Run on a GPU
+
+From the repo root, with your virtual environment active:
 
 ```bash
-python3 ../1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct \
+# 1. Download the model (once)
+python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-7B-Instruct \
   --revision a09a35458c702b33eeacc393d103063234e8bc28
+
+# 2. Check that Docker can see the GPU; this should print your GPU
+docker run --rm --gpus all ubuntu nvidia-smi
+
+# 3. Run the experiment, from inside this folder
+cd 2-Data-Collector
+python3 main.py                            # all 60 prompts once
+python3 main.py --prompt 1 --repeat 100    # prompt 1, 100 times
+python3 main.py --gpu 1                    # use the second GPU
 ```
 
-Weights are saved to `models/<model-name>/` at the repo root, which all experiments share.
+<br />
 
-**2. Run the experiment:**
+## IV. Run on a CPU (testing)
 
 ```bash
-python3 main.py
+# 1. Start Docker Desktop (macOS/Windows) and check it is running
+docker info
+
+# 2. Download the small model (once), from the repo root
+python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct
+
+# 3. Run one prompt once, from inside this folder
+cd 2-Data-Collector
+python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu --prompt 1 --repeat 1
 ```
 
-On first run, this builds the `llm-toolbox-baseline` Docker image and creates the isolated `llm-net1` internal bridge network.
+<br />
 
-## Configuration
+## V. What a run looks like
 
-Set with command-line options (`python3 main.py --help` lists them all):
+The **first run** builds the `llm-toolbox-baseline` Docker image (Python, PyTorch, HuggingFace libraries) and downloads the `nicolaka/netshoot` image that provides `tcpdump`. This takes several minutes and a few GB of disk; Docker's build progress is shown. Later runs reuse the images.
+
+A successful run of one prompt prints:
+
+```
+[setup] ✓ Model directory valid: .../models/Qwen-Qwen2.5-0.5B-Instruct
+[setup] ✓ Docker is running
+[setup] Building llm-toolbox-baseline Docker image (the first time this takes several minutes)...
+[setup] ✓ Images ready.
+[setup] ✓ Created isolated network: llm-net1
+...
+[inference] ✓ Container started: baseline-llm-Qwen-Qwen2.5-0.5B-Instruct
+[capture] ✓ Sidecar active → Qwen-Qwen2.5-0.5B-Instruct-p1001.pcap
+[client] Sending prompt #1 (iteration 1, files p1001)...
+[client] ✓ Prompt #1 (iteration 1, files p1001) response received
+[logs] Saved → logs/Qwen-Qwen2.5-0.5B-Instruct-p1001.log
+[capture] ✓ PCAP → captures/Qwen-Qwen2.5-0.5B-Instruct-p1001.pcap (0.21 MB)
+✓ Experiment complete!
+```
+
+The first two checks stop the run early with a clear message if the model is not downloaded or Docker is not running. See [Troubleshooting](../README.md#viii-troubleshooting) in the main README for every error and its fix.
+
+<br />
+
+## VI. Output
+
+Written inside this folder:
+
+| Path | Contents |
+| ---- | -------- |
+| `captures/<model>-p<NN>.pcap` | All traffic of the model container while it answered prompt `NN` |
+| `logs/prompt_<NN>.txt` | The prompt that was sent |
+| `logs/<model>-p<NN>.log` | Prompt, answer, and the model server's log |
+| `logs/<model>-p<NN>-timing.json` | Time of every streamed chunk (`t`, `dt`, `text`); a chunk is usually a whole word |
+
+`NN` is the prompt number. With `--repeat`, it is prompt × 1000 + iteration: `p1001` is prompt 1, iteration 1.
+
+Check that everything was saved correctly, from the repo root:
+
+```bash
+python3 check_output.py 2-Data-Collector
+```
+
+It checks that each PCAP is valid and holds the complete streamed answer, and that its prompt, answer and timing files are there and match it. See [Checking the output](../README.md#checking-the-output).
+
+<br />
+
+## VII. Options
+
+`python3 main.py --help` lists them all. Without options, the run uses the paper's setup.
 
 | Option | Description |
 | ------ | ----------- |
-| `-p`, `--prompt N` | Run only prompt `N`. Without it, all prompts run once |
+| `-p`, `--prompt N` | Run only prompt `N` (1–60). Without it, all 60 prompts run once |
 | `-r`, `--repeat N` | How many times to run that prompt (default: 100) |
 | `--model ID` | HuggingFace model to run (default: `Qwen/Qwen2.5-7B-Instruct`) |
 | `--gpu N` | GPU to use (default: `0`) |
 | `--cpu` | Run without a GPU, for testing only |
 
-## Usage
+`r1.py` runs prompts 31–60, 100 times each, and accepts the same `--model`, `--gpu` and `--cpu` options.
 
-### Run all 60 prompts once (default)
+<br />
 
-```bash
-python3 main.py
-```
-
-### Run a single prompt N times
-
-```bash
-python3 main.py --prompt 1 --repeat 100
-```
-
-Each iteration gets a fresh container + PCAP.
-
-### Batch-run a range of prompts
-
-```bash
-python3 r1.py
-```
-
-`r1.py` loops over a range of prompt indices (currently 31–60) and runs each 100 times. Edit the `range()` call in `r1.py` to change the prompt set.
-
-## Prompt Categories
-
-The 60 prompts in `main.py` cover:
+## VIII. Prompts
 
 | Category                     | Prompts | Source / Notes                                     |
 | ---------------------------- | ------- | -------------------------------------------------- |
@@ -88,19 +148,14 @@ The 60 prompts in `main.py` cover:
 | Logical Reasoning & Puzzles  | 41–50   | Behavioral interview-style questions               |
 | Technical Explanation        | 51–60   | Science/tech questions from MMLU                   |
 
-## Output
+<br />
 
-Each run produces:
+## IX. Files
 
-```
-captures/    # PCAP files (all eth0 traffic per inference container)
-logs/        # Prompt text, model response, server logs, and per-chunk timing
-```
-
-## Notes
-
-- Network is `--internal` — no outbound internet from containers. Model must be pre-downloaded on the host.
-- Inference server runs with `local_files_only=True`, `HF_HUB_OFFLINE=1`, `TRANSFORMERS_OFFLINE=1`.
-- Each prompt gets a **fresh container** — every conversation starts clean.
-- PCAPs capture all eth0 traffic via a tcpdump sidecar sharing the inference container's network namespace.
-- `client.py` records per-chunk timing data (`t`, `dt`, `text`), saved as `logs/*-timing.json`. A chunk is usually a whole word, not a single token.
+| File                  | Purpose                                                                   |
+| --------------------- | ------------------------------------------------------------------------- |
+| `main.py`             | Runs the experiment: builds the image, creates the network, starts the containers, saves the outputs |
+| `inference_server.py` | Model server: loads the model and streams the answer (runs in the model container) |
+| `client.py`           | Sends the prompt and records when each chunk of the answer arrives (runs in the client container) |
+| `r1.py`               | Batch runner for a range of prompts                                       |
+| `Dockerfile.llmtool`  | Written by `main.py` on each run; builds the `llm-toolbox-baseline` image |

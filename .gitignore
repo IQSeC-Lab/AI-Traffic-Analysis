@@ -207,7 +207,11 @@ marimo/_lsp/
 __marimo__/
 
 # Model weights downloaded by 1-Model_downloader (shared by all experiments)
-/models/
+/models
 
 # Python virtual environment
 .venv/
+
+# Experiment outputs (PCAPs and logs written by main.py)
+captures/
+logs/

@@ -35,6 +35,7 @@ AI-Traffic-Analysis/
 ├── <a href="4-Crafted-Prompts">4-Crafted-Prompts/</a>      # Prompts with added prefixes and suffixes (<a href="https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini">LLMmap</a>-style probes)
 ├── <a href="5-Scalability">5-Scalability/</a>          # Accuracy as the number of models (classes) grows
 ├── models/                 # Downloaded model weights, shared by all experiments (created by the downloader)
+├── <a href="check_output.py">check_output.py</a>         # Checks that a run saved valid PCAPs and logs
 └── <a href="requirements.txt">requirements.txt</a>        # Host Python packages
 </pre>
 
@@ -180,6 +181,15 @@ python3 main.py                            # all 60 prompts
 python3 main.py --prompt 1 --repeat 100    # or one prompt 100 times
 ```
 
+**6. Check the output**
+
+```bash
+cd ..
+python3 check_output.py 2-Data-Collector
+```
+
+See [Checking the output](#checking-the-output) for what it checks.
+
 ### Testing without a GPU
 
 To check that the pipeline runs before using a GPU machine, for example on a laptop, run a small model on the CPU.
@@ -197,6 +207,8 @@ python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct   # 
 cd 2-Data-Collector
 python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu --prompt 1 --repeat 1
 ```
+
+4. Check the output: `cd .. && python3 check_output.py 2-Data-Collector`
 
 The first run builds the Docker image, which takes several minutes and a few GB of disk. The run tests the Docker setup, the traffic capture and the outputs. The token timing on a CPU is very different from a GPU, so do not use these captures as data.
 
@@ -226,6 +238,40 @@ The client emits one JSON line per prompt. Its `timing` list is what `-timing.js
   ]
 }
 ```
+
+### Checking the output
+
+After a run, check that every capture was saved correctly:
+
+```bash
+python3 check_output.py 2-Data-Collector     # or any other experiment folder
+```
+
+For each PCAP in `captures/`, it checks that:
+
+- the file is a valid PCAP of Ethernet traffic with packets in it;
+- the inference server streamed the answer in it (SSE events from port 8000), ending with `[DONE]`, so the capture was not cut off;
+- `logs/` holds the prompt file, the response log with a non-empty answer, and the timing file;
+- the timing file has one chunk per streamed event in the PCAP, so the capture and the logs belong to the same run.
+
+Example output:
+
+```
+OK    Qwen-Qwen2.5-0.5B-Instruct-p1001.pcap
+   ✓ PCAP has 1661 packets
+   ✓ server sent 78,973 bytes on port 8000
+   ✓ 813 streamed SSE events in the PCAP
+   ✓ stream ended with [DONE]
+   ✓ stream lasted 75.2 s
+   ✓ prompt file prompt_1001.txt
+   ✓ response in Qwen-Qwen2.5-0.5B-Instruct-p1001.log (807 words)
+   ✓ timing file has 812 chunks
+   ✓ timing chunks match SSE events in the PCAP
+
+1 of 1 captures OK
+```
+
+It needs only the Python standard library and exits with an error code if any capture fails, so it can be used in scripts.
 
 <br />
 
@@ -267,6 +313,7 @@ The `r1.py` batch scripts accept `--model`, `--gpu` and `--cpu` too, and pass th
 | `Docker is not installed` / `docker: command not found` | Install Docker. HPC clusters without Docker are not supported |
 | `Docker is installed but not running` | Start Docker Desktop (macOS/Windows) or `sudo systemctl start docker` (Linux), then check with `docker info` |
 | `Your user is not allowed to use Docker` | On Linux: `sudo usermod -aG docker $USER`, then log out and back in |
+| `FAIL` from `check_output.py` | Look at the `✗` lines. `did not end with [DONE]`: the capture stopped before the answer finished, often a server timeout; run that prompt again. `missing` log files: the run was interrupted |
 | `could not select device driver "" with capabilities: [[gpu]]` | Docker cannot see an NVIDIA GPU. Install `nvidia-container-toolkit`, or use `--cpu` for a test run |
 
 <br />
