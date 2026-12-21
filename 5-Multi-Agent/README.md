@@ -231,6 +231,7 @@ If the GPU server is also the machine you capture on, skip step 2. If the server
 | `TLS proxy exited immediately ... port 11443 is likely already in use` | Another collector, or a proxy left over from one, is using the port. Find it with `lsof -i :11443` (or the port you passed), stop it, or use another `--proxy-port` |
 | `Cannot reach the model server at ...` | The model server is not running, or `--server` points to the wrong place. For Ollama, start the app or `ollama serve`. For vLLM, check `curl -s http://<host>:<port>/v1/models` |
 | `--model must start with ollama/ or openai/` | Write the model as `ollama/<name>` for Ollama, or `openai/<name>` for vLLM, SGLang and other OpenAI-compatible servers |
+| The terminal was closed or the run was killed | The collector had no chance to stop its TLS proxy and its `tcpdump`. List what is left with `ps aux \| grep -E "tcpdump\|tls_ollama_proxy" \| grep -v grep`. The `-w` path shows which output folder each `tcpdump` writes to. Stop the proxy with `kill <PID>` and `tcpdump` with `sudo kill <PID>`, delete the partial output folder, and run again. A leftover `tcpdump` on the same port also records the traffic of your next run |
 | `database` runs fail | This category runs PostgreSQL in Docker. Start Docker and check it with `docker info` |
 | `-addext` error from `generate_certs.sh` | Your OpenSSL is too old. Install a current OpenSSL or LibreSSL |
 
