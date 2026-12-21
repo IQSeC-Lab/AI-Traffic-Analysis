@@ -89,7 +89,7 @@ See [4-Crafted-Prompts/README.md](4-Crafted-Prompts/README.md) for the full guid
 Captures the encrypted traffic of multi-agent LLM systems. Agents from [MARBLE (MultiAgentBench)](https://github.com/ulab-uiuc/MARBLE) work together on tasks from 10 categories, coordinated as a graph or a star. Every call they make to a local `llama3.2:3b` (Ollama) goes through a TLS proxy and is recorded with `tcpdump`: one PCAP per task run, plus a file with the agent and time of each call.
 
 - Needs Python 3.11, Ollama, and `sudo` for `tcpdump`. No GPU; Docker only for the `database` category
-- The collector is a MARBLE fork, cloned at a tested commit; a test run of one task takes about 2–3 minutes
+- The folder holds MARBLE, with our fixes, and our capture scripts; a test run of one task takes about 2–3 minutes
 
 See [5-Multi-Agent/README.md](5-Multi-Agent/README.md) for the full guide.
 
