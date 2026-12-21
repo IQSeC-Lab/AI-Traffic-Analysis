@@ -1,87 +1,155 @@
-# 3-Temperature Change
+# 3-Temperature-change
 
-Variant of the data collector that runs the same traffic capture experiment at a **fixed, configurable temperature**. This allows you to measure how sampling temperature affects LLM network traffic patterns (token timing, packet sizes, inter-token gaps).
+The same experiment as [2-Data-Collector](../2-Data-Collector/README.md), with the model's **sampling temperature** as a setting. It sends the same **60 prompts**, one at a time, and records the network traffic of each streamed answer as a PCAP file. Running it at several temperatures shows how temperature changes the traffic: inter-token timing, packet sizes and stream duration.
 
-## Project Files
+The published dataset covers temperatures `0.3`, `0.5` and `0.7`.
 
-| File                    | Purpose                                                                   |
-| ----------------------- | ------------------------------------------------------------------------- |
-| `main.py`               | Orchestrator — same as 2-Data-Collector                                  |
-| `inference_server.py`   | FastAPI server; samples at the temperature given with `--temperature`     |
-| `client.py`             | SSE stream consumer with per-chunk timing (same as 2-Data-Collector)     |
-| `Dockerfile.llmtool`    | Builds the `llm-toolbox-temperature` Docker image                                     |
+<br />
 
-## Setting the Temperature
+## I. How it works
 
-Pass it with `--temperature` (default `0.9`). `main.py` hands it to the inference server, so no file needs editing:
+Exactly as in 2-Data-Collector: for each prompt, a fresh **model container**, a **`tcpdump` container** that records its traffic, and a **client container** that sends the prompt, all on an isolated Docker network (`llm-net-temp`, no internet access). `main.py` passes `--temperature` to the model server, which samples every token at that temperature.
+
+<br />
+
+## II. What you need
+
+| | GPU run (for data) | CPU run (for testing only) |
+| --- | --- | --- |
+| **Docker** | Installed, running, usable without `sudo` | Same. On macOS/Windows: Docker Desktop, started |
+| **GPU** | NVIDIA GPU, drivers, and `nvidia-container-toolkit` so Docker can use it | None |
+| **Model** | `MegaScience/Qwen3-14B-MegaScience` (59 GB download; stored in 32-bit, so about 60 GB GPU memory) | `Qwen/Qwen2.5-0.5B-Instruct` (1 GB) |
+| **Disk** | Model + a few GB for the Docker images | Same |
+| **Time per prompt** | Seconds to a few minutes | About 1–3 minutes with the 0.5B model |
+
+Plus, on the host: Python 3.10+ and the packages in `requirements.txt` (see [Quick Start](../README.md#iv-quick-start) in the main README).
+
+If the model does not fit in GPU memory, part of it runs on the CPU, which changes the token timing. **Use the CPU run only to check that everything works**; its timing is not comparable with the paper's data. HPC clusters that have no Docker (only Apptainer/Singularity) are not supported.
+
+<br />
+
+## III. Run on a GPU
+
+From the repo root, with your virtual environment active:
+
+```bash
+# 1. Download the model (once)
+python3 1-Model_downloader/downloader.py --model MegaScience/Qwen3-14B-MegaScience \
+  --revision c368889e34dc2238a37277d96802326221441b2b
+
+# 2. Check that Docker can see the GPU; this should print your GPU
+docker run --rm --gpus all ubuntu nvidia-smi
+
+# 3. Run the experiment at one temperature, from inside this folder
+cd 3-Temperature-change
+python3 main.py --temperature 0.3                              # all 60 prompts once
+python3 main.py --temperature 0.3 --prompt 1 --repeat 100      # prompt 1, 100 times
+```
+
+### Several temperatures
+
+The temperature is **not** in the output file names, so each temperature must go to its own folders. `main.py` refuses to start if it would overwrite captures that are already there. Move the results away after each temperature:
 
 ```bash
 python3 main.py --temperature 0.3
+mv captures captures-temp0.3 && mv logs logs-temp0.3
+
+python3 main.py --temperature 0.5
+mv captures captures-temp0.5 && mv logs logs-temp0.5
+
+python3 main.py --temperature 0.7
+mv captures captures-temp0.7 && mv logs logs-temp0.7
 ```
 
-### Common Temperature Values
+<br />
 
-| Temperature | Behavior                                    |
-| ----------- | ------------------------------------------- |
-| `0.0`       | Greedy — always picks the most likely token |
-| `0.3`       | Low diversity, near-deterministic            |
-| `0.7`       | Balanced (default in most APIs)             |
-| `0.9`       | Higher diversity, more creative              |
-| `1.0`       | Maximum diversity (default `do_sample` limit) |
-| `>1.0`      | Very high randomness, may produce incoherent text |
+## IV. Run on a CPU (testing)
 
-## Configuration
+```bash
+# 1. Start Docker Desktop (macOS/Windows) and check it is running
+docker info
 
-Set with command-line options (`python3 main.py --help` lists them all):
+# 2. Download the small model (once), from the repo root
+python3 1-Model_downloader/downloader.py --model Qwen/Qwen2.5-0.5B-Instruct
+
+# 3. Run one prompt once at temperature 0.3, from inside this folder
+cd 3-Temperature-change
+python3 main.py --model Qwen/Qwen2.5-0.5B-Instruct --cpu --temperature 0.3 --prompt 1 --repeat 1
+```
+
+<br />
+
+## V. What a run looks like
+
+The **first run** builds the `llm-toolbox-temperature` Docker image (Python, PyTorch, HuggingFace libraries) and downloads the `nicolaka/netshoot` image that provides `tcpdump`. This takes several minutes and a few GB of disk; Docker's build progress is shown. Later runs reuse the images. This image is separate from 2-Data-Collector's, so it is built again even if you ran that first.
+
+The header of a run shows the temperature:
+
+```
+Model   : Qwen/Qwen2.5-0.5B-Instruct
+Network : llm-net-temp  (--internal bridge, no internet routing)
+GPU     : none (CPU only)
+Temp    : 0.3
+```
+
+The rest looks like a [2-Data-Collector run](../2-Data-Collector/README.md#v-what-a-run-looks-like). See [Troubleshooting](../README.md#viii-troubleshooting) in the main README for every error and its fix.
+
+<br />
+
+## VI. Output
+
+Written inside this folder, with the same names as in 2-Data-Collector:
+
+| Path | Contents |
+| ---- | -------- |
+| `captures/<model>-p<NN>.pcap` | All traffic of the model container while it answered prompt `NN` |
+| `logs/prompt_<NN>.txt` | The prompt that was sent |
+| `logs/<model>-p<NN>.log` | Prompt, answer, and the model server's log, which includes the line `[server] Temperature: 0.3` |
+| `logs/<model>-p<NN>-timing.json` | Time of every streamed chunk (`t`, `dt`, `text`) |
+
+`NN` is the prompt number. With `--repeat`, it is prompt × 1000 + iteration: `p1001` is prompt 1, iteration 1.
+
+Check that everything was saved correctly, from the repo root:
+
+```bash
+python3 check_output.py 3-Temperature-change
+```
+
+<br />
+
+## VII. Options
+
+`python3 main.py --help` lists them all.
 
 | Option | Description |
 | ------ | ----------- |
-| `-p`, `--prompt N` | Run only prompt `N`. Without it, all prompts run once |
+| `--temperature T` | Sampling temperature, e.g. `0.3`, `0.5`, `0.7`; `0` = greedy (default: `0.9`) |
+| `-p`, `--prompt N` | Run only prompt `N` (1–60). Without it, all 60 prompts run once |
 | `-r`, `--repeat N` | How many times to run that prompt (default: 100) |
 | `--model ID` | HuggingFace model to run (default: `MegaScience/Qwen3-14B-MegaScience`) |
 | `--gpu N` | GPU to use (default: `0`) |
 | `--cpu` | Run without a GPU, for testing only |
-| `--temperature T` | Sampling temperature, e.g. `0.3`, `0.5`, `0.7`; `0` = greedy (default: `0.9`) |
 
-## Usage
+### Temperature values
 
-```bash
-# Download the default model into the shared models/ folder (once)
-python3 ../1-Model_downloader/downloader.py --model MegaScience/Qwen3-14B-MegaScience \
-  --revision c368889e34dc2238a37277d96802326221441b2b
+| Temperature | Behavior                                    |
+| ----------- | ------------------------------------------- |
+| `0.0`       | Greedy: always picks the most likely token  |
+| `0.3`       | Low diversity, near-deterministic           |
+| `0.7`       | Balanced (default in most APIs)             |
+| `0.9`       | Higher diversity, more creative             |
+| `1.0`       | Samples from the model's unchanged distribution |
+| `>1.0`      | Very high randomness, may produce incoherent text |
 
-# Run all 60 prompts at temperature 0.3
-python3 main.py --temperature 0.3
+<br />
 
-# Run a single prompt N times
-python3 main.py --temperature 0.3 --prompt 1 --repeat 100
-```
+## VIII. Files
 
-## Typical Workflow for Temperature Comparison
+| File                  | Purpose                                                                   |
+| --------------------- | ------------------------------------------------------------------------- |
+| `main.py`             | Runs the experiment: builds the image, creates the network, starts the containers, saves the outputs |
+| `inference_server.py` | Model server: loads the model and streams the answer at the given temperature |
+| `client.py`           | Sends the prompt and records when each chunk of the answer arrives (same as 2-Data-Collector) |
+| `Dockerfile.llmtool`  | Written by `main.py` on each run; builds the `llm-toolbox-temperature` image |
 
-The published dataset covers temperatures `0.3`, `0.5` and `0.7`. For each one:
-
-1. Run `python3 main.py --temperature 0.3`
-2. Move the results away. The temperature is not in the file names, so `main.py` refuses to run if it would overwrite existing captures:
-
-```bash
-mv captures captures-temp03
-mv logs logs-temp03
-```
-
-Then compare the PCAPs and timing data across runs.
-
-## Output
-
-Same as 2-Data-Collector:
-
-```
-captures/    # PCAP files per prompt
-logs/        # Prompt text, model response, server logs, and per-chunk timing
-```
-
-## Notes
-
-- The temperature is **not** passed as a CLI argument or environment variable — it is baked into `inference_server.py` at the `generation_kwargs` dict. You must edit the source file directly.
-- Each `main.py` invocation rebuilds the Docker image, so source edits take effect automatically.
-- Network is `--internal` — no outbound internet. Model must be pre-downloaded.
+The prompts are the same 60 as in [2-Data-Collector](../2-Data-Collector/README.md#viii-prompts).

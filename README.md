@@ -66,10 +66,13 @@ See [2-Data-Collector/README.md](2-Data-Collector/README.md) for the full guide:
 
 ### 3-Temperature-change
 
-Identical to 2-Data-Collector but with the **sampling temperature** set by `--temperature`, e.g. `python3 main.py --temperature 0.3`. Measures how temperature affects inter-token timing, packet sizes, and stream duration.
+The same 60 prompts and setup as 2-Data-Collector, with the **sampling temperature** set by `--temperature`. Measures how temperature affects inter-token timing, packet sizes, and stream duration. The published dataset covers `0.3`, `0.5` and `0.7`.
 
-- Default model: `MegaScience/Qwen3-14B-MegaScience`
-- Default temperature: `0.9`; the published dataset covers `0.3`, `0.5` and `0.7`
+- **GPU run (for data):** default model `MegaScience/Qwen3-14B-MegaScience`, which needs about 60 GB of GPU memory
+- **CPU run (for testing only):** `--model Qwen/Qwen2.5-0.5B-Instruct --cpu --temperature 0.3`
+- The temperature is not in the file names: move `captures/` and `logs/` away after each temperature. `main.py` refuses to overwrite them
+
+See [3-Temperature-change/README.md](3-Temperature-change/README.md) for the full guide.
 
 ### 4-Crafted-Prompts
 
