@@ -33,6 +33,7 @@ AI-Traffic-Analysis/
 ├── <a href="2-Data-Collector">2-Data-Collector/</a>       # Baseline traffic capture (60 prompts, 6 categories)
 ├── <a href="3-Temperature-change">3-Temperature-change/</a>   # Temperature-swept traffic capture
 ├── <a href="4-Crafted-Prompts">4-Crafted-Prompts/</a>      # Prompts with added prefixes and suffixes (<a href="https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini">LLMmap</a>-style probes)
+├── <a href="5-Multi-Agent">5-Multi-Agent/</a>          # Encrypted traffic of multi-agent LLM systems (MARBLE)
 ├── models/                 # Downloaded model weights, shared by all experiments (created by the downloader)
 ├── <a href="check_output.py">check_output.py</a>         # Checks that a run saved valid PCAPs and logs
 └── <a href="requirements.txt">requirements.txt</a>        # Host Python packages
@@ -83,6 +84,15 @@ See [3-Temperature-change/README.md](3-Temperature-change/README.md) for the ful
 
 See [4-Crafted-Prompts/README.md](4-Crafted-Prompts/README.md) for the full guide.
 
+### 5-Multi-Agent
+
+Captures the encrypted traffic of multi-agent LLM systems. Agents from [MARBLE (MultiAgentBench)](https://github.com/ulab-uiuc/MARBLE) work together on tasks from 10 categories, coordinated as a graph or a star. Every call they make to a local `llama3.2:3b` (Ollama) goes through a TLS proxy and is recorded with `tcpdump`: one PCAP per task run, plus a file with the agent and time of each call.
+
+- Needs Python 3.11, Ollama, and `sudo` for `tcpdump`. No GPU; Docker only for the `database` category
+- The collector is a MARBLE fork, cloned at a tested commit; a test run of one task takes about 2–3 minutes
+
+See [5-Multi-Agent/README.md](5-Multi-Agent/README.md) for the full guide.
+
 ### Scalability: accuracy as more models are added
 
 The scalability experiments in the paper need no separate code. Collect traffic from different LLMs with [2-Data-Collector](2-Data-Collector/README.md), then train and test your classifier on sets with more and more models, one class per model, and see how its accuracy changes as their number grows. The paper used the 19 public models in [downloader.sh](1-Model_downloader/downloader.sh).
@@ -121,13 +131,15 @@ Every experiment follows the same Docker-based isolation architecture:
 
 ## III. Prerequisites
 
-- **Docker**, running, and usable by your user without `sudo`. Every experiment runs the model and the traffic capture in Docker containers. HPC clusters that offer only Apptainer/Singularity and no Docker are not supported
+- **Docker**, running, and usable by your user without `sudo`. Experiments 2–4 run the model and the traffic capture in Docker containers. HPC clusters that offer only Apptainer/Singularity and no Docker are not supported
 - **NVIDIA GPU** with drivers and `nvidia-container-toolkit`, so Docker can use the GPU. Without a GPU you can still test the pipeline, see [Testing without a GPU](#testing-without-a-gpu)
 - **Python 3.10+** on the host
 - Host Python packages: `pip install -r requirements.txt` (the containers install their own)
 - A HuggingFace token is not needed for the paper's models. For gated models, pass `--token` to the downloader or set `HF_TOKEN`
 - GPU memory for the weights: about 15 GB for `Qwen2.5-7B-Instruct`, 30 GB for `Qwen3-14B-Base`, and 60 GB for `Qwen3-14B-MegaScience` (stored in 32-bit, default in 3 and 4). When a model does not fit, part of it runs on the CPU, which changes the token timing
 - Disk: about 390 GB for all 19 models in `downloader.sh`
+
+This list is for experiments 1–4. [5-Multi-Agent](5-Multi-Agent/README.md#ii-what-you-need) has its own requirements: Python 3.11, Ollama, and `sudo` for `tcpdump`, without a GPU.
 
 <br />
 
