@@ -165,18 +165,25 @@ def main() -> None:
     (MARBLE_DIR / "logs").mkdir(exist_ok=True)
     (MARBLE_DIR / "result").mkdir(exist_ok=True)
 
+    certs = ROOT / "certs"
+    if not (certs / "cert.pem").exists() or not (certs / "key.pem").exists():
+        sys.exit(f"No TLS certificate in {certs}. Create it first, from {ROOT}:\n  bash scripts/generate_certs.sh")
+
     print(f"starting TLS proxy on :{args.proxy_port} and continuous tcpdump...")
+    proxy_log = (out_root / "proxy.log").open("w")
     proxy = subprocess.Popen(
         [python, str(ROOT / "scripts" / "tls_ollama_proxy.py"), "--listen-port", str(args.proxy_port),
          "--upstream-host", server_host, "--upstream-port", str(server_port)],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        stdout=proxy_log, stderr=subprocess.STDOUT,
     )
     time.sleep(1.0)
     if proxy.poll() is not None:
-        raise RuntimeError(
-            f"TLS proxy exited immediately (code {proxy.returncode}) -- port {args.proxy_port} "
-            f"is likely already in use by a leftover process from a previous run. "
-            f"Check with: lsof -i :{args.proxy_port}"
+        proxy_log.close()
+        err = (out_root / "proxy.log").read_text().strip().splitlines()[-5:]
+        sys.exit(
+            f"The TLS proxy stopped right after starting (code {proxy.returncode}). Its error:\n  "
+            + "\n  ".join(err or ["(none)"])
+            + f"\nIf it says the address is in use, port {args.proxy_port} is taken: check with lsof -i :{args.proxy_port}"
         )
     tcpdump = subprocess.Popen(
         # -U: packet-buffered output (flush to disk after every packet, via
