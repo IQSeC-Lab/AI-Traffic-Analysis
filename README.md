@@ -100,7 +100,7 @@ See [5-Multi-Agent/README.md](5-Multi-Agent/README.md) for the full guide.
 Regenerates the paper's data figures (Figs. 3 and 5–9) from the [dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis), with the code that produced them: feature extraction, Random Forest training and testing, and plotting. One folder per figure; the README gives the commands for each and compares the rerun with the paper.
 
 - Needs no GPU and no Docker: Python and about 2.5 GB of the dataset
-- Each figure takes from under a minute to about 10 minutes, plus 10 minutes once for the shared feature tables on a laptop
+- On a laptop: about 10 minutes once for the shared feature tables, then under a minute to about 10 minutes per figure
 
 See [6-Paper-Figures/README.md](6-Paper-Figures/README.md) for the full guide.
 
