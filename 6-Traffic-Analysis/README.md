@@ -23,9 +23,10 @@ Each figure is written to `output/` in its folder, as PDF and PNG. Intermediate 
 
 ## II. Setup
 
-**1.** Go to this folder, from the repo root, and create a virtual environment with the pinned packages (Python 3.10 or newer; tested with 3.11 and 3.14):
+**1.** From the repo root, get the latest version of the repo, go to this folder, and create a virtual environment with the pinned packages (Python 3.10 or newer; tested with 3.11 and 3.14):
 
 ```bash
+git pull
 cd 6-Traffic-Analysis
 python3 -m venv .venv
 source .venv/bin/activate
