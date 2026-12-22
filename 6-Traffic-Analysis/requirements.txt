@@ -5,4 +5,4 @@ pandas==3.1.2
 scapy==2.8.0
 scikit-learn==1.9.1
 scipy==1.17.1
-huggingface_hub
+huggingface_hub==2.8.0

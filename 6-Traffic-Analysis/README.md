@@ -23,7 +23,7 @@ Each figure is written to `output/` in its folder, as PDF and PNG. Intermediate 
 
 ## II. Setup
 
-**1.** Go to this folder, from the repo root, and create a virtual environment with the pinned packages (Python 3.10 or newer):
+**1.** Go to this folder, from the repo root, and create a virtual environment with the pinned packages (Python 3.10 or newer; tested with 3.11 and 3.14):
 
 ```bash
 cd 6-Traffic-Analysis
@@ -34,24 +34,19 @@ pip install -r requirements.txt
 
 In every new terminal, run `source .venv/bin/activate` again from this folder.
 
-**2.** Log in to Hugging Face, then download the parts of the dataset the figures need (about 2.5 GB, 12,000 files) into a folder outside the repo:
+**2.** Download the parts of the dataset the figures need (about 2.5 GB, 13,000 files) into a folder outside the repo. The script also extracts `raw-complete.zip`, the packet lists of all 60,000 user–LLM traces (4.4 GB once extracted):
 
 ```bash
-hf auth login
-hf download IQSeC-Lab/AI-Traffic-Analysis --repo-type dataset --local-dir ~/AI-Traffic-Analysis-dataset --include "user-llm/raw/raw-complete.zip" --include "user-llm/raw/raw-crafted-paper/*" --include "user-llm/raw/raw-temp*/*" --include "user-llm/captures/captures-scalability/*" --include "Multi-agent/*"
+python download_data.py --dataset-dir ~/AI-Traffic-Analysis-dataset
 ```
 
-`hf auth login` asks for an access token (a free read token from https://huggingface.co/settings/tokens). Without one, Hugging Face limits the rate of anonymous downloads and the command pauses often. If the download stops, run the same command again: it skips the files it already has. The whole dataset, with all PCAP files, is about 11 GB.
+This takes about 40 minutes. Hugging Face limits how many requests a computer may send every five minutes, so the script downloads about six files per second to stay under the limit. If the limit is reached anyway, for example because another download runs at the same time, it prints `Hugging Face rate limit: pausing 60 s, then continuing` and goes on by itself. If the script is stopped, run the same command again: files already downloaded are kept. The whole dataset, with all PCAP files, is about 11 GB.
 
-**3.** Extract `raw-complete.zip`:
+**3.** Check that the download is complete. The command prints `raw-complete`, `raw-crafted-paper` and the four `raw-temp` folders:
 
 ```bash
-cd ~/AI-Traffic-Analysis-dataset/user-llm/raw
-unzip -q raw-complete.zip -x '__MACOSX/*'
-cd -
+ls ~/AI-Traffic-Analysis-dataset/user-llm/raw
 ```
-
-`raw-complete` holds the packet lists of all 60,000 user–LLM traces (4.4 GB once extracted). The other folders are not zipped: `raw-crafted-paper` holds the 800 crafted-prompt traces used for Fig. 9(a).
 
 **4.** Tell the shell where the dataset is. The commands below use this variable:
 
@@ -172,9 +167,10 @@ The feature tables extracted from the dataset are identical to the ones the pape
 
 | Error | Cause and fix |
 | --- | --- |
-| `hf: command not found` | The virtual environment is not active, or the requirements are not installed. Run `source .venv/bin/activate` and `pip install -r requirements.txt` in `6-Traffic-Analysis` |
-| `Rate limited. Waiting ...s before retry` or `HTTP Error 429` during the download | Anonymous downloads are rate-limited. Run `hf auth login` with a read token, then run the download command again |
-| `... is not a folder. Extract raw-complete.zip first` or `FileNotFoundError` for a `raw-...` folder | `raw-complete.zip` was not extracted, or `DATASET` points to the wrong folder. Repeat steps 3 and 4 of the setup; check with `ls "$DATASET/user-llm/raw"` |
+| `ModuleNotFoundError: No module named 'huggingface_hub'` (or `'pandas'`, `'sklearn'`), or a traceback that shows `/Library/Frameworks/Python.framework/...` or another Python outside `.venv` | The virtual environment is not active in this terminal. Run `source .venv/bin/activate` in `6-Traffic-Analysis` (and `pip install -r requirements.txt` if it is new), then run the command again |
+| `429 Client Error: Too Many Requests` or `you hit the quota of 1000 api requests` | Hugging Face's request limit, reached by `hf download` or another download tool. Use `download_data.py`, which keeps under the limit and pauses when needed |
+| `N files could not be downloaded` | A network problem. Run the same command again; it downloads only the missing files |
+| `... is not a folder. Extract raw-complete.zip first` or `FileNotFoundError` for a `raw-...` folder | The download did not finish, or `DATASET` points to the wrong folder. Run steps 2 to 4 of the setup again; check with `ls "$DATASET/user-llm/raw"` |
 | `FileNotFoundError` for `features/user_llm_engineered_features...csv` | Figs. 5 and 6 need the feature tables: run step III first |
 | `work/robustness/robustness_paper_table.csv is missing` | Fig. 9 step 3 needs the result of steps 1 and 2: run them first |
 | `missing 3 matched traces` in Fig. 9 step 1 | `--crafted-raw-dir` points to `raw-crafted` instead of `raw-crafted-paper`. `raw-crafted` is a later collection of crafted prompts; the paper's Fig. 9(a) used `raw-crafted-paper` |
@@ -191,4 +187,5 @@ The feature tables extracted from the dataset are identical to the ones the pape
 | `common/run_wefde_llm.py` | WeFDE leakage estimation, used by Fig. 6 |
 | `common/feature_catalog.csv`, `common/ten_family_feature_mapping.csv` | The 168 feature names, and the family of each feature |
 | `fig*/reference_results/` | The paper's saved results, to compare a rerun with |
+| `download_data.py` | Downloads the parts of the dataset the figures need and extracts `raw-complete.zip` |
 | `requirements.txt` | Python packages, pinned to the tested versions |
