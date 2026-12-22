@@ -13,7 +13,7 @@
 
 - **[Dec 8, 2026]** Our paper is accepted at IEEE INFOCOM 2027! 🎉 The code, the [dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis) and the [project website](https://iqsec-lab.github.io/AI-Traffic-Analysis/) are now public. Read the paper [here](https://arxiv.org/abs/2609.31877).
 
-**AI Traffic Analysis** is a framework for capturing the encrypted network traffic of LLM inference and identifying which model produced it from that traffic alone. It runs each model in an isolated Docker container, sends it prompts, and records every streamed response as a PCAP.
+**AI Traffic Analysis** is a framework for capturing the encrypted network traffic of LLM inference and identifying which model produced it from that traffic alone. It runs each model in an isolated Docker container, sends it prompts, and records every streamed response as a PCAP. To reproduce the paper's figures from the released dataset, use the scripts in [6-Traffic-Analysis](6-Traffic-Analysis).
 
 <br />
 
