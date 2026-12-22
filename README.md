@@ -23,7 +23,7 @@ The captured traffic is published on HuggingFace: [IQSeC-Lab/AI-Traffic-Analysis
 
 It holds the PCAP files captured with the code in this repository. Download the dataset to work with our captures; use this repository to collect new ones.
 
-**Note on encryption.** The user–LLM captures (experiments 2–4: the main dataset and the temperature, crafted-prompt and scalability sets) were recorded as plain HTTP between the client and the model server, not over TLS. The multi-agent captures (experiment 5) are TLS-encrypted. The analysis does not use the content of the traffic: every feature is computed from packet sizes, directions and timing, which an observer of TLS traffic also sees. TLS would add a handshake at the start of each connection and a small fixed overhead to each record (about 22 bytes with TLS 1.3 and AES-GCM), and could change how a response is split into packets; the timing of the streamed response would not change. A version of the user–LLM capture code that encrypts this traffic with TLS will be released soon.
+**Note on encryption.** The user–LLM captures (experiments 2–4) are plain HTTP, and the multi-agent captures (experiment 5) are TLS-encrypted. The analysis uses only packet sizes, directions and timing, never the content. A TLS version of the user–LLM capture code will be released soon.
 
 <br />
 
