@@ -1,4 +1,4 @@
-# 6-Paper-Figures
+# 6-Traffic-Analysis
 
 Regenerates the data figures of the paper (Figs. 3 and 5–9) from the [Hugging Face dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis). Each figure has its own folder. Its scripts extract the traffic features, train and test the Random Forest classifiers, and draw the figure. The code is the code that produced the paper's figures; only the input and output paths were changed.
 
@@ -26,7 +26,7 @@ Each figure is written to `output/` in its folder, as PDF and PNG. Intermediate 
 **1.** Go to this folder, from the repo root, and create a virtual environment with the pinned packages (Python 3.10 or newer):
 
 ```bash
-cd 6-Paper-Figures
+cd 6-Traffic-Analysis
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -38,21 +38,20 @@ In every new terminal, run `source .venv/bin/activate` again from this folder.
 
 ```bash
 hf auth login
-hf download IQSeC-Lab/AI-Traffic-Analysis --repo-type dataset --local-dir ~/AI-Traffic-Analysis-dataset --include "user-llm/raw/raw-complete.zip" --include "user-llm/raw/raw-crafted-paper.zip" --include "user-llm/raw/raw-temp*/*" --include "user-llm/captures/captures-scalability/*" --include "Multi-agent/*"
+hf download IQSeC-Lab/AI-Traffic-Analysis --repo-type dataset --local-dir ~/AI-Traffic-Analysis-dataset --include "user-llm/raw/raw-complete.zip" --include "user-llm/raw/raw-crafted-paper/*" --include "user-llm/raw/raw-temp*/*" --include "user-llm/captures/captures-scalability/*" --include "Multi-agent/*"
 ```
 
 `hf auth login` asks for an access token (a free read token from https://huggingface.co/settings/tokens). Without one, Hugging Face limits the rate of anonymous downloads and the command pauses often. If the download stops, run the same command again: it skips the files it already has. The whole dataset, with all PCAP files, is about 11 GB.
 
-**3.** Extract the two zip files, in the folder each one is in:
+**3.** Extract `raw-complete.zip`:
 
 ```bash
 cd ~/AI-Traffic-Analysis-dataset/user-llm/raw
 unzip -q raw-complete.zip -x '__MACOSX/*'
-unzip -q raw-crafted-paper.zip
 cd -
 ```
 
-`raw-complete` holds the packet lists of all 60,000 user–LLM traces (4.4 GB once extracted). `raw-crafted-paper` holds the 800 crafted-prompt traces used for Fig. 9(a).
+`raw-complete` holds the packet lists of all 60,000 user–LLM traces (4.4 GB once extracted). The other folders are not zipped: `raw-crafted-paper` holds the 800 crafted-prompt traces used for Fig. 9(a).
 
 **4.** Tell the shell where the dataset is. The commands below use this variable:
 
@@ -64,7 +63,7 @@ export DATASET=~/AI-Traffic-Analysis-dataset
 
 ## III. Feature tables for Figs. 5 and 6
 
-Figs. 5 and 6 read the 168-feature tables of the user–LLM traces. Build them once, from inside `6-Paper-Figures` (about 10 minutes):
+Figs. 5 and 6 read the 168-feature tables of the user–LLM traces. Build them once, from inside `6-Traffic-Analysis` (about 10 minutes):
 
 ```bash
 python common/extract_user_llm_features.py --raw-dir "$DATASET/user-llm/raw/raw-complete"
@@ -82,7 +81,7 @@ This writes to `features/`:
 
 ## IV. Regenerate each figure
 
-All commands run from inside `6-Paper-Figures`, with the virtual environment active.
+All commands run from inside `6-Traffic-Analysis`, with the virtual environment active.
 
 ### Fig. 3: user–LLM traffic properties
 
@@ -173,9 +172,9 @@ The feature tables extracted from the dataset are identical to the ones the pape
 
 | Error | Cause and fix |
 | --- | --- |
-| `hf: command not found` | The virtual environment is not active, or the requirements are not installed. Run `source .venv/bin/activate` and `pip install -r requirements.txt` in `6-Paper-Figures` |
+| `hf: command not found` | The virtual environment is not active, or the requirements are not installed. Run `source .venv/bin/activate` and `pip install -r requirements.txt` in `6-Traffic-Analysis` |
 | `Rate limited. Waiting ...s before retry` or `HTTP Error 429` during the download | Anonymous downloads are rate-limited. Run `hf auth login` with a read token, then run the download command again |
-| `... is not a folder. Extract raw-complete.zip first` or `FileNotFoundError` for a `raw-...` folder | A zip file was not extracted, or `DATASET` points to the wrong folder. Repeat steps 3 and 4 of the setup; check with `ls "$DATASET/user-llm/raw"` |
+| `... is not a folder. Extract raw-complete.zip first` or `FileNotFoundError` for a `raw-...` folder | `raw-complete.zip` was not extracted, or `DATASET` points to the wrong folder. Repeat steps 3 and 4 of the setup; check with `ls "$DATASET/user-llm/raw"` |
 | `FileNotFoundError` for `features/user_llm_engineered_features...csv` | Figs. 5 and 6 need the feature tables: run step III first |
 | `work/robustness/robustness_paper_table.csv is missing` | Fig. 9 step 3 needs the result of steps 1 and 2: run them first |
 | `missing 3 matched traces` in Fig. 9 step 1 | `--crafted-raw-dir` points to `raw-crafted` instead of `raw-crafted-paper`. `raw-crafted` is a later collection of crafted prompts; the paper's Fig. 9(a) used `raw-crafted-paper` |

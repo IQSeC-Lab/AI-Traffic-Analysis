@@ -220,7 +220,7 @@ logs/
 # 5-Multi-Agent outputs
 5-Multi-Agent/captures_*/
 
-# 6-Paper-Figures outputs
-6-Paper-Figures/features/
-6-Paper-Figures/*/work/
-6-Paper-Figures/*/output/
+# 6-Traffic-Analysis outputs
+6-Traffic-Analysis/features/
+6-Traffic-Analysis/*/work/
+6-Traffic-Analysis/*/output/

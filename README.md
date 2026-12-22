@@ -34,7 +34,7 @@ AI-Traffic-Analysis/
 ├── <a href="3-Temperature-change">3-Temperature-change/</a>   # Temperature-swept traffic capture
 ├── <a href="4-Crafted-Prompts">4-Crafted-Prompts/</a>      # Prompts with added prefixes and suffixes (<a href="https://www.usenix.org/conference/usenixsecurity25/presentation/pasquini">LLMmap</a>-style probes)
 ├── <a href="5-Multi-Agent">5-Multi-Agent/</a>          # Encrypted traffic of multi-agent LLM systems (MARBLE)
-├── <a href="6-Paper-Figures">6-Paper-Figures/</a>        # Regenerates the paper's figures from the dataset
+├── <a href="6-Traffic-Analysis">6-Traffic-Analysis/</a>     # Traffic analysis: features, classifiers and the paper's figures
 ├── models/                 # Downloaded model weights, shared by all experiments (created by the downloader)
 ├── <a href="check_output.py">check_output.py</a>         # Checks that a run saved valid PCAPs and logs
 └── <a href="requirements.txt">requirements.txt</a>        # Host Python packages
@@ -95,14 +95,14 @@ Captures the encrypted traffic of multi-agent LLM systems. Agents from [MARBLE (
 
 See [5-Multi-Agent/README.md](5-Multi-Agent/README.md) for the full guide.
 
-### 6-Paper-Figures
+### 6-Traffic-Analysis
 
 Regenerates the paper's data figures (Figs. 3 and 5–9) from the [dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis), with the code that produced them: feature extraction, Random Forest training and testing, and plotting. One folder per figure; the README gives the commands for each and compares the rerun with the paper.
 
 - Needs no GPU and no Docker: Python and about 2.5 GB of the dataset
 - On a laptop: about 10 minutes once for the shared feature tables, then under a minute to about 10 minutes per figure
 
-See [6-Paper-Figures/README.md](6-Paper-Figures/README.md) for the full guide.
+See [6-Traffic-Analysis/README.md](6-Traffic-Analysis/README.md) for the full guide.
 
 ### Scalability: accuracy as more models are added
 

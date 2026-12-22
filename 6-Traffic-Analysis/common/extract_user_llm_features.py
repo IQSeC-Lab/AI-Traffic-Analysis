@@ -2,7 +2,7 @@
 """Step 1 for Figs. 5, 6 and 9(a): build the user-LLM feature tables.
 
 Reads the packet lists of the main experiment (raw/raw-complete in the
-Hugging Face dataset) and writes to 6-Paper-Figures/features/:
+Hugging Face dataset) and writes to 6-Traffic-Analysis/features/:
   cleaned_traffic_features.csv          base features of all 60,000 traces
   user_llm_engineered_features.csv      168 features, 10 traces per model-prompt pair
   user_llm_engineered_features_r100.csv 168 features, all traces
