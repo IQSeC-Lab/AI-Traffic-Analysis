@@ -17,13 +17,12 @@ import argparse
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from huggingface_hub import HfApi, get_token, hf_hub_url
+from huggingface_hub.utils import build_hf_headers, get_session
 from huggingface_hub.errors import HfHubHTTPError
 from huggingface_hub.utils import logging as hf_logging
 
@@ -105,32 +104,34 @@ def download_one(path: str, size: int, root: Path, token: str | None,
     destination.parent.mkdir(parents=True, exist_ok=True)
     partial = destination.with_name(destination.name + ".part")
     url = hf_hub_url(REPO, path, repo_type=REPO_TYPE)
+    headers = build_hf_headers(token=token)
+    session = get_session()
+    reason = ""
     failures = 0
     while failures < MAX_FAILURES_PER_FILE:
         pacer.wait()
-        request = urllib.request.Request(url, headers={"User-Agent": "dataset-download"})
-        if token:
-            request.add_unredirected_header("Authorization", f"Bearer {token}")
         try:
-            with urllib.request.urlopen(request, timeout=120) as response, \
-                    open(partial, "wb") as out:
-                while chunk := response.read(1 << 20):
-                    out.write(chunk)
+            with session.stream("GET", url, headers=headers, follow_redirects=True,
+                                timeout=120) as response:
+                if response.status_code == 429:
+                    retry_after = response.headers.get("Retry-After", "")
+                    pacer.pause(int(retry_after) if retry_after.isdigit() else PAUSE_SECONDS)
+                    continue
+                if response.status_code != 200:
+                    raise OSError(f"HTTP {response.status_code}")
+                with open(partial, "wb") as out:
+                    for chunk in response.iter_bytes(1 << 20):
+                        out.write(chunk)
             if partial.stat().st_size != size:
-                raise OSError(f"size {partial.stat().st_size}, expected {size}")
+                raise OSError(f"got {partial.stat().st_size} bytes, expected {size}")
             partial.replace(destination)
             return True
-        except urllib.error.HTTPError as error:
-            if error.code == 429:
-                retry_after = error.headers.get("Retry-After", "")
-                pacer.pause(int(retry_after) if retry_after.isdigit() else PAUSE_SECONDS)
-                continue
+        except Exception as error:  # network errors differ between systems
+            reason = f"{type(error).__name__}: {error}"
             failures += 1
-        except (urllib.error.URLError, OSError, TimeoutError):
-            failures += 1
-        time.sleep(10)
+            time.sleep(10)
     partial.unlink(missing_ok=True)
-    print(f"Could not download {path}", flush=True)
+    print(f"Could not download {path} ({reason})", flush=True)
     return False
 
 

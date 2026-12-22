@@ -169,7 +169,7 @@ The feature tables extracted from the dataset are identical to the ones the pape
 | --- | --- |
 | `ModuleNotFoundError: No module named 'huggingface_hub'` (or `'pandas'`, `'sklearn'`), or a traceback that shows `/Library/Frameworks/Python.framework/...` or another Python outside `.venv` | The virtual environment is not active in this terminal. Run `source .venv/bin/activate` in `6-Traffic-Analysis` (and `pip install -r requirements.txt` if it is new), then run the command again |
 | `429 Client Error: Too Many Requests` or `you hit the quota of 1000 api requests` | Hugging Face's request limit, reached by `hf download` or another download tool. Use `download_data.py`, which keeps under the limit and pauses when needed |
-| `N files could not be downloaded` | A network problem. Run the same command again; it downloads only the missing files |
+| `Could not download ... (reason)` and `N files could not be downloaded` | A network problem; the reason is printed in brackets. Run the same command again; it downloads only the missing files. If every file fails with the same reason, check the internet connection, VPN or proxy |
 | `... is not a folder. Extract raw-complete.zip first` or `FileNotFoundError` for a `raw-...` folder | The download did not finish, or `DATASET` points to the wrong folder. Run steps 2 to 4 of the setup again; check with `ls "$DATASET/user-llm/raw"` |
 | `FileNotFoundError` for `features/user_llm_engineered_features...csv` | Figs. 5 and 6 need the feature tables: run step III first |
 | `work/robustness/robustness_paper_table.csv is missing` | Fig. 9 step 3 needs the result of steps 1 and 2: run them first |
