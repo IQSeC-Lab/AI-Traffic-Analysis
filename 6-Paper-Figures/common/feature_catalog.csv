@@ -1,0 +1,169 @@
+feature,family,description
+data_packets,Volume/direction,Total number of payload-carrying TCP packets.
+request_packets,Volume/direction,Number of user-to-LLM payload packets.
+response_packets,Volume/direction,Number of LLM-to-user payload packets.
+total_payload_bytes,Volume/direction,Total encrypted application payload volume.
+request_payload_bytes,Volume/direction,User-to-LLM encrypted payload volume.
+response_payload_bytes,Volume/direction,LLM-to-user encrypted payload volume.
+response_request_byte_ratio,Volume/direction,Response request byte ratio.
+response_packet_fraction,Volume/direction,Response packet fraction.
+duration_seconds,Timing,Duration seconds.
+packets_per_second,Rate,Packets per second.
+bytes_per_second,Rate,Bytes per second.
+direction_changes,Volume/direction,Direction changes.
+payload_size_mean,Packet size,Payload size mean.
+payload_size_std,Packet size,Payload size std.
+payload_size_min,Packet size,Payload size min.
+payload_size_q25,Packet size,Payload size q25.
+payload_size_median,Packet size,Payload size median.
+payload_size_q75,Packet size,Payload size q75.
+payload_size_max,Packet size,Payload size max.
+request_payload_size_mean,Packet size,Request payload size mean.
+request_payload_size_std,Packet size,Request payload size std.
+request_payload_size_min,Packet size,Request payload size min.
+request_payload_size_q25,Packet size,Request payload size q25.
+request_payload_size_median,Packet size,Request payload size median.
+request_payload_size_q75,Packet size,Request payload size q75.
+request_payload_size_max,Packet size,Request payload size max.
+response_payload_size_mean,Packet size,Response payload size mean.
+response_payload_size_std,Packet size,Response payload size std.
+response_payload_size_min,Packet size,Response payload size min.
+response_payload_size_q25,Packet size,Response payload size q25.
+response_payload_size_median,Packet size,Response payload size median.
+response_payload_size_q75,Packet size,Response payload size q75.
+response_payload_size_max,Packet size,Response payload size max.
+iat_mean,Timing,Iat mean.
+iat_std,Timing,Iat std.
+iat_min,Timing,Iat min.
+iat_q25,Timing,Iat q25.
+iat_median,Timing,Iat median.
+iat_q75,Timing,Iat q75.
+iat_max,Timing,Iat max.
+request_iat_mean,Timing,Request iat mean.
+request_iat_std,Timing,Request iat std.
+request_iat_min,Timing,Request iat min.
+request_iat_q25,Timing,Request iat q25.
+request_iat_median,Timing,Request iat median.
+request_iat_q75,Timing,Request iat q75.
+request_iat_max,Timing,Request iat max.
+response_iat_mean,Timing,Response iat mean.
+response_iat_std,Timing,Response iat std.
+response_iat_min,Timing,Response iat min.
+response_iat_q25,Timing,Response iat q25.
+response_iat_median,Timing,Response iat median.
+response_iat_q75,Timing,Response iat q75.
+response_iat_max,Timing,Response iat max.
+burst_count,Burst,Burst count.
+request_burst_count,Burst,Request burst count.
+response_burst_count,Burst,Response burst count.
+burst_packets_mean,Burst,Burst packets mean.
+burst_packets_std,Burst,Burst packets std.
+burst_packets_q25,Burst,Burst packets q25.
+burst_packets_q75,Burst,Burst packets q75.
+burst_packets_max,Burst,Burst packets max.
+request_burst_packets_mean,Burst,Request burst packets mean.
+request_burst_packets_std,Burst,Request burst packets std.
+request_burst_packets_q25,Burst,Request burst packets q25.
+request_burst_packets_median,Burst,Request burst packets median.
+request_burst_packets_q75,Burst,Request burst packets q75.
+response_burst_packets_mean,Burst,Response burst packets mean.
+response_burst_packets_std,Burst,Response burst packets std.
+response_burst_packets_q25,Burst,Response burst packets q25.
+response_burst_packets_median,Burst,Response burst packets median.
+response_burst_packets_q75,Burst,Response burst packets q75.
+response_burst_packets_max,Burst,Response burst packets max.
+burst_bytes_mean,Burst,Burst bytes mean.
+burst_bytes_std,Burst,Burst bytes std.
+burst_bytes_min,Burst,Burst bytes min.
+burst_bytes_q25,Burst,Burst bytes q25.
+burst_bytes_median,Burst,Burst bytes median.
+burst_bytes_q75,Burst,Burst bytes q75.
+burst_bytes_max,Burst,Burst bytes max.
+request_burst_bytes_mean,Burst,Request burst bytes mean.
+request_burst_bytes_std,Burst,Request burst bytes std.
+request_burst_bytes_min,Burst,Request burst bytes min.
+request_burst_bytes_q25,Burst,Request burst bytes q25.
+request_burst_bytes_median,Burst,Request burst bytes median.
+request_burst_bytes_q75,Burst,Request burst bytes q75.
+request_burst_bytes_max,Burst,Request burst bytes max.
+response_burst_bytes_mean,Burst,Response burst bytes mean.
+response_burst_bytes_std,Burst,Response burst bytes std.
+response_burst_bytes_min,Burst,Response burst bytes min.
+response_burst_bytes_q25,Burst,Response burst bytes q25.
+response_burst_bytes_median,Burst,Response burst bytes median.
+response_burst_bytes_q75,Burst,Response burst bytes q75.
+response_burst_bytes_max,Burst,Response burst bytes max.
+burst_duration_mean,Burst,Burst duration mean.
+burst_duration_std,Burst,Burst duration std.
+burst_duration_q25,Burst,Burst duration q25.
+burst_duration_median,Burst,Burst duration median.
+burst_duration_q75,Burst,Burst duration q75.
+burst_duration_max,Burst,Burst duration max.
+request_burst_duration_mean,Burst,Request burst duration mean.
+request_burst_duration_std,Burst,Request burst duration std.
+request_burst_duration_q25,Burst,Request burst duration q25.
+request_burst_duration_median,Burst,Request burst duration median.
+request_burst_duration_q75,Burst,Request burst duration q75.
+request_burst_duration_max,Burst,Request burst duration max.
+response_burst_duration_mean,Burst,Response burst duration mean.
+response_burst_duration_std,Burst,Response burst duration std.
+response_burst_duration_min,Burst,Response burst duration min.
+response_burst_duration_q25,Burst,Response burst duration q25.
+response_burst_duration_median,Burst,Response burst duration median.
+response_burst_duration_q75,Burst,Response burst duration q75.
+response_burst_duration_max,Burst,Response burst duration max.
+idle_gap_count,Timing,Idle gap count.
+idle_time_total,Timing,Idle time total.
+idle_time_fraction,Timing,Idle time fraction.
+idle_gap_max,Timing,Idle gap max.
+time_to_first_response,Timing,Delay from the final request to the first response packet.
+response_duration,Timing,Time between the first and last response packets.
+response_packets_per_second,Rate,Average response-packet rate.
+response_bytes_per_second,Rate,Average response-byte rate.
+direction_change_fraction,Volume/direction,Fraction of adjacent packets that change direction.
+response_iat_lis_fraction,Ordering,Normalized longest increasing subsequence of response gaps.
+response_iat_permutation_entropy,Ordering,Permutation entropy of response inter-arrival times.
+response_iat_autocorrelation,Ordering,Lag-one autocorrelation of response inter-arrival times.
+response_order_mean,Ordering,Response order mean.
+response_order_std,Ordering,Response order std.
+response_order_median,Ordering,Response order median.
+response_order_max,Ordering,Response order max.
+request_order_mean,Ordering,Request order mean.
+request_order_std,Ordering,Request order std.
+request_order_median,Ordering,Request order median.
+request_order_max,Ordering,Request order max.
+first30_response_packets,Ordering,First30 response packets.
+first30_response_bytes,Ordering,First30 response bytes.
+first30_request_bytes,Ordering,First30 request bytes.
+last30_response_packets,Ordering,Last30 response packets.
+last30_request_packets,Ordering,Last30 request packets.
+last30_response_bytes,Ordering,Last30 response bytes.
+last30_request_bytes,Ordering,Last30 request bytes.
+response_concentration20_mean,Ordering,Response concentration20 mean.
+response_concentration20_std,Ordering,Response concentration20 std.
+response_concentration20_median,Ordering,Response concentration20 median.
+response_concentration20_max,Ordering,Response concentration20 max.
+packet_count_1s_mean,Rate,Packet count 1s mean.
+packet_count_1s_std,Rate,Packet count 1s std.
+packet_count_1s_median,Rate,Packet count 1s median.
+packet_count_1s_max,Rate,Packet count 1s max.
+byte_count_1s_mean,Rate,Byte count 1s mean.
+byte_count_1s_std,Rate,Byte count 1s std.
+byte_count_1s_median,Rate,Byte count 1s median.
+byte_count_1s_max,Rate,Byte count 1s max.
+inter_burst_gap_mean,Burst,Inter burst gap mean.
+inter_burst_gap_std,Burst,Inter burst gap std.
+inter_burst_gap_median,Burst,Inter burst gap median.
+inter_burst_gap_max,Burst,Inter burst gap max.
+inter_burst_median_distance_mean,Burst,Inter burst median distance mean.
+inter_burst_median_distance_std,Burst,Inter burst median distance std.
+inter_burst_median_distance_median,Burst,Inter burst median distance median.
+inter_burst_median_distance_max,Burst,Inter burst median distance max.
+response_burst_first_distance_mean,Burst,Response burst first distance mean.
+response_burst_first_distance_std,Burst,Response burst first distance std.
+response_burst_first_distance_median,Burst,Response burst first distance median.
+response_burst_first_distance_max,Burst,Response burst first distance max.
+request_burst_first_distance_mean,Burst,Request burst first distance mean.
+request_burst_first_distance_std,Burst,Request burst first distance std.
+request_burst_first_distance_median,Burst,Request burst first distance median.
+request_burst_first_distance_max,Burst,Request burst first distance max.

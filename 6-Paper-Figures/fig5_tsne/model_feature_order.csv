@@ -1,0 +1,169 @@
+rank,feature,mean,std,family,description
+1,response_iat_median,0.0022222222222221936,0.00514344499873633,Timing,Response iat median.
+2,iat_median,0.00177777777777776,0.004153152687859716,Timing,Iat median.
+3,first30_response_bytes,0.0015555555555555533,0.003051584721447052,Ordering,First30 response bytes.
+4,response_iat_q25,0.0015555555555555399,0.004519212367579087,Timing,Response iat q25.
+5,iat_q25,0.0013333333333333068,0.0035186577527449,Timing,Iat q25.
+6,payload_size_q75,0.00088888888888886,0.0019787227990154875,Packet size,Payload size q75.
+7,response_burst_first_distance_mean,0.0008888888888888534,0.0015257923607234838,Burst,Response burst first distance mean.
+8,response_payload_size_q75,0.00066666666666664,0.0013801311186846532,Packet size,Response payload size q75.
+9,payload_size_max,0.00066666666666664,0.0013801311186846532,Packet size,Payload size max.
+10,burst_duration_median,0.00066666666666664,0.0013801311186846532,Burst,Burst duration median.
+11,byte_count_1s_max,0.00044444444444444,0.0030515847214469967,Rate,Byte count 1s max.
+12,response_iat_q75,0.0004444444444444267,0.0011728859175816142,Timing,Response iat q75.
+13,request_iat_std,0.0004444444444444267,0.0011728859175816142,Timing,Request iat std.
+14,response_burst_first_distance_median,0.0004444444444444267,0.0011728859175816142,Burst,Response burst first distance median.
+15,packet_count_1s_max,0.0004444444444444267,0.0011728859175816142,Rate,Packet count 1s max.
+16,burst_packets_max,0.0004444444444444267,0.0011728859175816142,Burst,Burst packets max.
+17,request_burst_first_distance_max,0.0004444444444444267,0.0011728859175816142,Burst,Request burst first distance max.
+18,packet_count_1s_median,0.0004444444444444267,0.0011728859175816142,Rate,Packet count 1s median.
+19,packet_count_1s_mean,0.0004444444444444267,0.0011728859175816142,Rate,Packet count 1s mean.
+20,request_burst_bytes_min,0.00022222222222221334,0.0008606629658238359,Burst,Request burst bytes min.
+21,idle_gap_max,0.00022222222222221334,0.0008606629658238359,Timing,Idle gap max.
+22,iat_q75,0.00022222222222221334,0.0015257923607234838,Timing,Iat q75.
+23,response_burst_first_distance_max,0.00022222222222221334,0.0008606629658238359,Burst,Response burst first distance max.
+24,payload_size_mean,0.00022222222222221334,0.0008606629658238359,Packet size,Payload size mean.
+25,inter_burst_gap_std,0.00022222222222221334,0.0008606629658238359,Burst,Inter burst gap std.
+26,inter_burst_median_distance_median,0.00022222222222221334,0.0008606629658238359,Burst,Inter burst median distance median.
+27,response_burst_duration_std,0.00022222222222221334,0.0008606629658238359,Burst,Response burst duration std.
+28,request_iat_q75,0.00022222222222221334,0.0008606629658238359,Timing,Request iat q75.
+29,request_iat_q25,0.00022222222222221334,0.0008606629658238359,Timing,Request iat q25.
+30,byte_count_1s_mean,0.00022222222222221334,0.0008606629658238359,Rate,Byte count 1s mean.
+31,request_burst_first_distance_mean,0.00022222222222221334,0.0008606629658238359,Burst,Request burst first distance mean.
+32,burst_bytes_min,0.00022222222222221334,0.0008606629658238359,Burst,Burst bytes min.
+33,request_iat_max,0.00022222222222221334,0.0008606629658238359,Timing,Request iat max.
+34,response_iat_permutation_entropy,0.00022222222222221334,0.0008606629658238359,Ordering,Permutation entropy of response inter-arrival times.
+35,last30_response_bytes,0.00022222222222221334,0.0008606629658238359,Ordering,Last30 response bytes.
+36,byte_count_1s_std,0.00022222222222221334,0.0008606629658238359,Rate,Byte count 1s std.
+37,response_iat_lis_fraction,0.00022222222222221334,0.0008606629658238359,Ordering,Normalized longest increasing subsequence of response gaps.
+38,response_payload_size_mean,6.649773324577761e-18,0.0021821789023598586,Packet size,Response payload size mean.
+39,request_order_max,0.0,0.0,Ordering,Request order max.
+40,request_order_mean,0.0,0.0,Ordering,Request order mean.
+41,response_burst_bytes_max,0.0,0.0,Burst,Response burst bytes max.
+42,request_burst_packets_median,0.0,0.0,Burst,Request burst packets median.
+43,request_payload_size_std,0.0,0.0,Packet size,Request payload size std.
+44,request_burst_packets_q25,0.0,0.0,Burst,Request burst packets q25.
+45,request_burst_packets_q75,0.0,0.0,Burst,Request burst packets q75.
+46,request_iat_median,0.0,0.0,Timing,Request iat median.
+47,request_payload_bytes,0.0,0.0,Volume/direction,User-to-LLM encrypted payload volume.
+48,request_packets,0.0,0.0,Volume/direction,Number of user-to-LLM payload packets.
+49,request_order_std,0.0,0.0,Ordering,Request order std.
+50,request_iat_min,0.0,0.0,Timing,Request iat min.
+51,request_order_median,0.0,0.0,Ordering,Request order median.
+52,request_iat_mean,0.0,0.0,Timing,Request iat mean.
+53,request_burst_packets_std,0.0,0.0,Burst,Request burst packets std.
+54,burst_bytes_max,0.0,0.0,Burst,Burst bytes max.
+55,response_burst_bytes_mean,0.0,0.0,Burst,Response burst bytes mean.
+56,response_concentration20_max,0.0,0.0,Ordering,Response concentration20 max.
+57,time_to_first_response,0.0,0.0,Timing,Delay from the final request to the first response packet.
+58,response_request_byte_ratio,0.0,0.0,Volume/direction,Response request byte ratio.
+59,response_payload_size_std,0.0,0.0,Packet size,Response payload size std.
+60,response_payload_size_min,0.0,0.0,Packet size,Response payload size min.
+61,response_payload_size_max,0.0,0.0,Packet size,Response payload size max.
+62,response_payload_bytes,0.0,0.0,Volume/direction,LLM-to-user encrypted payload volume.
+63,response_packet_fraction,0.0,0.0,Volume/direction,Response packet fraction.
+64,response_order_mean,0.0,0.0,Ordering,Response order mean.
+65,response_iat_min,0.0,0.0,Timing,Response iat min.
+66,response_duration,0.0,0.0,Timing,Time between the first and last response packets.
+67,response_concentration20_median,0.0,0.0,Ordering,Response concentration20 median.
+68,response_concentration20_mean,0.0,0.0,Ordering,Response concentration20 mean.
+69,response_burst_packets_q25,0.0,0.0,Burst,Response burst packets q25.
+70,response_burst_bytes_q25,0.0,0.0,Burst,Response burst bytes q25.
+71,response_burst_packets_median,0.0,0.0,Burst,Response burst packets median.
+72,response_burst_packets_mean,0.0,0.0,Burst,Response burst packets mean.
+73,response_burst_packets_max,0.0,0.0,Burst,Response burst packets max.
+74,response_burst_first_distance_std,0.0,0.0,Burst,Response burst first distance std.
+75,request_burst_first_distance_std,0.0,0.0,Burst,Request burst first distance std.
+76,response_burst_duration_q75,0.0,0.0,Burst,Response burst duration q75.
+77,response_burst_duration_min,0.0,0.0,Burst,Response burst duration min.
+78,response_burst_duration_median,0.0,0.0,Burst,Response burst duration median.
+79,response_burst_duration_max,0.0,0.0012598815766973737,Burst,Response burst duration max.
+80,response_burst_count,0.0,0.0,Burst,Response burst count.
+81,response_burst_bytes_std,0.0,0.0,Burst,Response burst bytes std.
+82,response_burst_bytes_q75,0.0,0.0,Burst,Response burst bytes q75.
+83,burst_bytes_mean,0.0,0.0,Burst,Burst bytes mean.
+84,request_burst_packets_mean,0.0,0.0,Burst,Request burst packets mean.
+85,request_burst_first_distance_median,0.0,0.0,Burst,Request burst first distance median.
+86,first30_request_bytes,0.0,0.0,Ordering,First30 request bytes.
+87,inter_burst_median_distance_mean,0.0,0.0,Burst,Inter burst median distance mean.
+88,inter_burst_median_distance_max,0.0,0.0,Burst,Inter burst median distance max.
+89,inter_burst_gap_median,0.0,0.0,Burst,Inter burst gap median.
+90,inter_burst_gap_mean,0.0,0.0,Burst,Inter burst gap mean.
+91,inter_burst_gap_max,0.0,0.0,Burst,Inter burst gap max.
+92,idle_time_total,0.0,0.0,Timing,Idle time total.
+93,idle_time_fraction,0.0,0.0,Timing,Idle time fraction.
+94,idle_gap_count,0.0,0.0,Timing,Idle gap count.
+95,request_burst_duration_std,0.0,0.0,Burst,Request burst duration std.
+96,iat_min,0.0,0.0,Timing,Iat min.
+97,iat_mean,0.0,0.0,Timing,Iat mean.
+98,first30_response_packets,0.0,0.0,Ordering,First30 response packets.
+99,duration_seconds,0.0,0.0012598815766973737,Timing,Duration seconds.
+100,last30_request_bytes,0.0,0.0,Ordering,Last30 request bytes.
+101,direction_changes,0.0,0.0,Volume/direction,Direction changes.
+102,direction_change_fraction,0.0,0.0,Volume/direction,Fraction of adjacent packets that change direction.
+103,data_packets,0.0,0.0,Volume/direction,Total number of payload-carrying TCP packets.
+104,burst_packets_std,0.0,0.0,Burst,Burst packets std.
+105,burst_packets_q75,0.0,0.0,Burst,Burst packets q75.
+106,burst_packets_q25,0.0,0.0,Burst,Burst packets q25.
+107,burst_duration_std,0.0,0.0,Burst,Burst duration std.
+108,burst_duration_q75,0.0,0.0,Burst,Burst duration q75.
+109,burst_duration_q25,0.0,0.0,Burst,Burst duration q25.
+110,burst_duration_max,0.0,0.0,Burst,Burst duration max.
+111,burst_count,0.0,0.0,Burst,Burst count.
+112,burst_bytes_q75,0.0,0.0,Burst,Burst bytes q75.
+113,inter_burst_median_distance_std,0.0,0.0,Burst,Inter burst median distance std.
+114,total_payload_bytes,0.0,0.0,Volume/direction,Total encrypted application payload volume.
+115,last30_request_packets,0.0,0.0,Ordering,Last30 request packets.
+116,request_burst_bytes_std,0.0,0.0,Burst,Request burst bytes std.
+117,request_burst_duration_max,0.0,0.0,Burst,Request burst duration max.
+118,request_burst_bytes_median,0.0,0.0,Burst,Request burst bytes median.
+119,request_burst_duration_mean,0.0,0.0,Burst,Request burst duration mean.
+120,payload_size_min,0.0,0.0,Packet size,Payload size min.
+121,request_burst_duration_median,0.0,0.0,Burst,Request burst duration median.
+122,payload_size_median,0.0,0.0,Packet size,Payload size median.
+123,request_burst_duration_q25,0.0,0.0,Burst,Request burst duration q25.
+124,payload_size_std,0.0,0.0,Packet size,Payload size std.
+125,request_burst_duration_q75,0.0,0.0,Burst,Request burst duration q75.
+126,packet_count_1s_std,0.0,0.0,Rate,Packet count 1s std.
+127,request_burst_count,0.0,0.0,Burst,Request burst count.
+128,last30_response_packets,0.0,0.0,Ordering,Last30 response packets.
+129,request_payload_size_q25,-2.0007144089599175e-17,0.0012598815766974305,Packet size,Request payload size q25.
+130,response_iat_mean,-2.0007144089599175e-17,0.0012598815766974305,Timing,Response iat mean.
+131,response_order_max,-2.0007144089599175e-17,0.0017817416127494645,Ordering,Response order max.
+132,burst_bytes_median,-2.0007144089599175e-17,0.0012598815766974305,Burst,Burst bytes median.
+133,burst_duration_mean,-0.00022222222222221334,0.0008606629658238359,Burst,Burst duration mean.
+134,response_iat_std,-0.00022222222222221334,0.0008606629658238359,Timing,Response iat std.
+135,response_burst_bytes_min,-0.00022222222222221334,0.0015257923607234838,Burst,Response burst bytes min.
+136,response_packets,-0.00022222222222221334,0.0008606629658238359,Volume/direction,Number of LLM-to-user payload packets.
+137,response_bytes_per_second,-0.00022222222222221334,0.000860662965823836,Rate,Average response-byte rate.
+138,response_order_std,-0.00022222222222221334,0.0008606629658238359,Ordering,Response order std.
+139,response_burst_packets_std,-0.00022222222222221334,0.0008606629658238359,Burst,Response burst packets std.
+140,response_burst_packets_q75,-0.00022222222222221334,0.0008606629658238359,Burst,Response burst packets q75.
+141,response_burst_duration_mean,-0.00022222222222221334,0.0008606629658238359,Burst,Response burst duration mean.
+142,response_burst_duration_q25,-0.00022222222222221334,0.0008606629658238359,Burst,Response burst duration q25.
+143,request_payload_size_min,-0.00022222222222221334,0.000860662965823836,Packet size,Request payload size min.
+144,request_payload_size_median,-0.00022222222222223335,0.0008606629658239135,Packet size,Request payload size median.
+145,response_order_median,-0.00022222222222223335,0.0008606629658239135,Ordering,Response order median.
+146,burst_packets_mean,-0.00022222222222223335,0.0008606629658239135,Burst,Burst packets mean.
+147,request_burst_bytes_mean,-0.00022222222222223335,0.0008606629658239135,Burst,Request burst bytes mean.
+148,request_burst_bytes_max,-0.00022222222222223335,0.0008606629658239135,Burst,Request burst bytes max.
+149,response_payload_size_median,-0.00022222222222223335,0.0008606629658239135,Packet size,Response payload size median.
+150,payload_size_q25,-0.00022222222222223335,0.0008606629658239135,Packet size,Payload size q25.
+151,response_iat_autocorrelation,-0.00022222222222223335,0.0008606629658239135,Ordering,Lag-one autocorrelation of response inter-arrival times.
+152,request_burst_bytes_q25,-0.00022222222222223335,0.0008606629658239135,Burst,Request burst bytes q25.
+153,request_payload_size_q75,-0.0004444444444444267,0.0011728859175816142,Packet size,Request payload size q75.
+154,response_packets_per_second,-0.0004444444444444667,0.00117288591758172,Rate,Average response-packet rate.
+155,iat_std,-0.0004444444444444667,0.00117288591758172,Timing,Iat std.
+156,request_burst_bytes_q75,-0.0004444444444444667,0.00117288591758172,Burst,Request burst bytes q75.
+157,byte_count_1s_median,-0.0004444444444444667,0.00117288591758172,Rate,Byte count 1s median.
+158,response_concentration20_std,-0.0004444444444444667,0.00117288591758172,Ordering,Response concentration20 std.
+159,request_payload_size_mean,-0.0004444444444444667,0.00117288591758172,Packet size,Request payload size mean.
+160,packets_per_second,-0.0004444444444444667,0.00117288591758172,Rate,Packets per second.
+161,burst_bytes_std,-0.00066666666666664,0.0013801311186846532,Burst,Burst bytes std.
+162,response_burst_bytes_median,-0.00066666666666664,0.0013801311186846532,Burst,Response burst bytes median.
+163,response_payload_size_q25,-0.0006666666666666599,0.0013801311186846948,Packet size,Response payload size q25.
+164,bytes_per_second,-0.0006666666666666599,0.0013801311186846946,Rate,Bytes per second.
+165,request_payload_size_max,-0.00066666666666668,0.001380131118684736,Packet size,Request payload size max.
+166,burst_bytes_q25,-0.00066666666666668,0.001380131118684736,Burst,Burst bytes q25.
+167,iat_max,-0.00111111111111106,0.0027216552697589985,Timing,Iat max.
+168,response_iat_max,-0.0013333333333333001,0.0021081851067788556,Timing,Response iat max.

@@ -1,0 +1,169 @@
+feature,feature_family
+data_packets,Traffic volume
+request_packets,Directionality
+response_packets,Directionality
+total_payload_bytes,Traffic volume
+request_payload_bytes,Directionality
+response_payload_bytes,Directionality
+response_request_byte_ratio,Directionality
+response_packet_fraction,Directionality
+duration_seconds,Response/overall timing
+packets_per_second,Packet/byte rate
+bytes_per_second,Packet/byte rate
+direction_changes,Directionality
+payload_size_mean,Packet size
+payload_size_std,Packet size
+payload_size_min,Packet size
+payload_size_q25,Packet size
+payload_size_median,Packet size
+payload_size_q75,Packet size
+payload_size_max,Packet size
+request_payload_size_mean,Packet size
+request_payload_size_std,Packet size
+request_payload_size_min,Packet size
+request_payload_size_q25,Packet size
+request_payload_size_median,Packet size
+request_payload_size_q75,Packet size
+request_payload_size_max,Packet size
+response_payload_size_mean,Packet size
+response_payload_size_std,Packet size
+response_payload_size_min,Packet size
+response_payload_size_q25,Packet size
+response_payload_size_median,Packet size
+response_payload_size_q75,Packet size
+response_payload_size_max,Packet size
+iat_mean,Response/overall timing
+iat_std,Response/overall timing
+iat_min,Response/overall timing
+iat_q25,Response/overall timing
+iat_median,Response/overall timing
+iat_q75,Response/overall timing
+iat_max,Response/overall timing
+request_iat_mean,Request timing
+request_iat_std,Request timing
+request_iat_min,Request timing
+request_iat_q25,Request timing
+request_iat_median,Request timing
+request_iat_q75,Request timing
+request_iat_max,Request timing
+response_iat_mean,Response/overall timing
+response_iat_std,Response/overall timing
+response_iat_min,Response/overall timing
+response_iat_q25,Response/overall timing
+response_iat_median,Response/overall timing
+response_iat_q75,Response/overall timing
+response_iat_max,Response/overall timing
+burst_count,Burst volume
+request_burst_count,Burst volume
+response_burst_count,Burst volume
+burst_packets_mean,Burst volume
+burst_packets_std,Burst volume
+burst_packets_q25,Burst volume
+burst_packets_q75,Burst volume
+burst_packets_max,Burst volume
+request_burst_packets_mean,Burst volume
+request_burst_packets_std,Burst volume
+request_burst_packets_q25,Burst volume
+request_burst_packets_median,Burst volume
+request_burst_packets_q75,Burst volume
+response_burst_packets_mean,Burst volume
+response_burst_packets_std,Burst volume
+response_burst_packets_q25,Burst volume
+response_burst_packets_median,Burst volume
+response_burst_packets_q75,Burst volume
+response_burst_packets_max,Burst volume
+burst_bytes_mean,Burst volume
+burst_bytes_std,Burst volume
+burst_bytes_min,Burst volume
+burst_bytes_q25,Burst volume
+burst_bytes_median,Burst volume
+burst_bytes_q75,Burst volume
+burst_bytes_max,Burst volume
+request_burst_bytes_mean,Burst volume
+request_burst_bytes_std,Burst volume
+request_burst_bytes_min,Burst volume
+request_burst_bytes_q25,Burst volume
+request_burst_bytes_median,Burst volume
+request_burst_bytes_q75,Burst volume
+request_burst_bytes_max,Burst volume
+response_burst_bytes_mean,Burst volume
+response_burst_bytes_std,Burst volume
+response_burst_bytes_min,Burst volume
+response_burst_bytes_q25,Burst volume
+response_burst_bytes_median,Burst volume
+response_burst_bytes_q75,Burst volume
+response_burst_bytes_max,Burst volume
+burst_duration_mean,Burst timing
+burst_duration_std,Burst timing
+burst_duration_q25,Burst timing
+burst_duration_median,Burst timing
+burst_duration_q75,Burst timing
+burst_duration_max,Burst timing
+request_burst_duration_mean,Burst timing
+request_burst_duration_std,Burst timing
+request_burst_duration_q25,Burst timing
+request_burst_duration_median,Burst timing
+request_burst_duration_q75,Burst timing
+request_burst_duration_max,Burst timing
+response_burst_duration_mean,Burst timing
+response_burst_duration_std,Burst timing
+response_burst_duration_min,Burst timing
+response_burst_duration_q25,Burst timing
+response_burst_duration_median,Burst timing
+response_burst_duration_q75,Burst timing
+response_burst_duration_max,Burst timing
+idle_gap_count,Response/overall timing
+idle_time_total,Response/overall timing
+idle_time_fraction,Response/overall timing
+idle_gap_max,Response/overall timing
+time_to_first_response,Response/overall timing
+response_duration,Response/overall timing
+response_packets_per_second,Packet/byte rate
+response_bytes_per_second,Packet/byte rate
+direction_change_fraction,Directionality
+response_iat_lis_fraction,Ordering/concentration
+response_iat_permutation_entropy,Ordering/concentration
+response_iat_autocorrelation,Ordering/concentration
+response_order_mean,Ordering/concentration
+response_order_std,Ordering/concentration
+response_order_median,Ordering/concentration
+response_order_max,Ordering/concentration
+request_order_mean,Ordering/concentration
+request_order_std,Ordering/concentration
+request_order_median,Ordering/concentration
+request_order_max,Ordering/concentration
+first30_response_packets,Early/late trace
+first30_response_bytes,Early/late trace
+first30_request_bytes,Early/late trace
+last30_response_packets,Early/late trace
+last30_request_packets,Early/late trace
+last30_response_bytes,Early/late trace
+last30_request_bytes,Early/late trace
+response_concentration20_mean,Ordering/concentration
+response_concentration20_std,Ordering/concentration
+response_concentration20_median,Ordering/concentration
+response_concentration20_max,Ordering/concentration
+packet_count_1s_mean,Packet/byte rate
+packet_count_1s_std,Packet/byte rate
+packet_count_1s_median,Packet/byte rate
+packet_count_1s_max,Packet/byte rate
+byte_count_1s_mean,Packet/byte rate
+byte_count_1s_std,Packet/byte rate
+byte_count_1s_median,Packet/byte rate
+byte_count_1s_max,Packet/byte rate
+inter_burst_gap_mean,Burst timing
+inter_burst_gap_std,Burst timing
+inter_burst_gap_median,Burst timing
+inter_burst_gap_max,Burst timing
+inter_burst_median_distance_mean,Burst timing
+inter_burst_median_distance_std,Burst timing
+inter_burst_median_distance_median,Burst timing
+inter_burst_median_distance_max,Burst timing
+response_burst_first_distance_mean,Burst timing
+response_burst_first_distance_std,Burst timing
+response_burst_first_distance_median,Burst timing
+response_burst_first_distance_max,Burst timing
+request_burst_first_distance_mean,Burst timing
+request_burst_first_distance_std,Burst timing
+request_burst_first_distance_median,Burst timing
+request_burst_first_distance_max,Burst timing

@@ -219,3 +219,8 @@ logs/
 
 # 5-Multi-Agent outputs
 5-Multi-Agent/captures_*/
+
+# 6-Paper-Figures outputs
+6-Paper-Figures/features/
+6-Paper-Figures/*/work/
+6-Paper-Figures/*/output/
