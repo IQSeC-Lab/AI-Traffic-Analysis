@@ -125,7 +125,7 @@ Output: `fig8_marble_topology_visibility/output/marble_topology_transfer_agent_v
 
 ### Fig. 9: countermeasures and scalability
 
-Three steps. Panel (a) first:
+Three steps. Steps 1 and 2 compute the results of panel (a) and draw nothing; step 3 computes panel (b) and draws the whole figure. Panel (a) first:
 
 **1.** Features of the matched normal and crafted-prompt traces (logic puzzles P41–P48 of the main experiment, and the same puzzles with LLMmap-style trigger text):
 
