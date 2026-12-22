@@ -67,7 +67,7 @@ See [2-Data-Collector/README.md](2-Data-Collector/README.md) for the full guide:
 
 ### 3-Temperature-change
 
-The same 60 prompts and setup as 2-Data-Collector, with the **sampling temperature** set by `--temperature`. Measures how temperature affects inter-token timing, packet sizes, and stream duration. The published dataset covers `0.3`, `0.5` and `0.7`.
+The same 60 prompts and setup as 2-Data-Collector, with the **sampling temperature** set by `--temperature`. Measures how temperature affects inter-token timing, packet sizes, and stream duration. The published dataset covers `0.3`, `0.5`, `0.7` and `1.5`.
 
 - **GPU run (for data):** default model `MegaScience/Qwen3-14B-MegaScience`, which needs about 60 GB of GPU memory
 - **CPU run (for testing only):** `--model Qwen/Qwen2.5-0.5B-Instruct --cpu --temperature 0.3`
@@ -150,7 +150,7 @@ Every experiment follows the same Docker-based isolation architecture:
 - GPU memory for the weights: about 15 GB for `Qwen2.5-7B-Instruct`, 30 GB for `Qwen3-14B-Base`, and 60 GB for `Qwen3-14B-MegaScience` (stored in 32-bit, default in 3 and 4). When a model does not fit, part of it runs on the CPU, which changes the token timing
 - Disk: about 390 GB for all 19 models in `downloader.sh`
 
-This list is for experiments 1–4. [5-Multi-Agent](5-Multi-Agent/README.md#ii-what-you-need) needs Docker too, but no GPU and no downloaded weights: its model runs in a model server (Ollama by default) on your machine or on a GPU server.
+This list is for experiments 1–4. [5-Multi-Agent](5-Multi-Agent/README.md#ii-what-you-need) needs Docker too, but no GPU and no downloaded weights: its model runs in a model server (Ollama by default) on your machine or on a GPU server. [6-Traffic-Analysis](6-Traffic-Analysis/README.md) needs only Python and about 10 GB of free disk for the dataset files it downloads and extracts.
 
 <br />
 
@@ -273,9 +273,7 @@ The client emits one JSON line per prompt. Its `timing` list is what `-timing.js
 
 ### Checking the output
 
-After a run, check that every capture was saved correctly:
-
-Or any other experiment folder:
+After a run, check that every capture was saved correctly. Give the experiment folder, here 2-Data-Collector:
 
 ```bash
 python3 check_output.py 2-Data-Collector

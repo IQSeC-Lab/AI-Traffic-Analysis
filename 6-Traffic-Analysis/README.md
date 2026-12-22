@@ -2,6 +2,8 @@
 
 Regenerates the data figures of the paper (Figs. 3 and 5–9) from the [Hugging Face dataset](https://huggingface.co/datasets/IQSeC-Lab/AI-Traffic-Analysis). Each figure has its own folder. Its scripts extract the traffic features, train and test the Random Forest classifiers, and draw the figure. The code is the code that produced the paper's figures; only the input and output paths were changed.
 
+Every figure is computed from the dataset itself: the multi-agent and scalability PCAPs, and the packet lists of the user–LLM PCAPs (one `.txt` per PCAP, with the time, size and direction of each packet). No saved result is read; the paper's results in each `reference_results/` folder are used only by `--plot-only`, to redraw a figure without computing it.
+
 Figs. 1, 2 and 4 are diagrams and have no code.
 
 <br />
