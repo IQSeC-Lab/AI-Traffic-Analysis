@@ -23,7 +23,7 @@ The captured traffic is published on HuggingFace: [IQSeC-Lab/AI-Traffic-Analysis
 
 It holds the PCAP files captured with the code in this repository. Download the dataset to work with our captures; use this repository to collect new ones.
 
-**Note on encryption.** The user–LLM captures (experiments 2–4) are plain HTTP, and the multi-agent captures (experiment 5) are TLS-encrypted. The analysis uses only packet sizes, directions and timing, never the content. A TLS version of the user–LLM capture code will be released soon.
+**Note on encryption.** The user–LLM captures in the released dataset (experiments 2–4) are plain HTTP, and the multi-agent captures (experiment 5) are TLS-encrypted. The analysis uses only packet sizes, directions and timing, never the content. The user–LLM capture code in this repository now uses TLS too, so new captures are encrypted.
 
 <br />
 

@@ -18,14 +18,19 @@ import json
 import sys
 import time
 import http.client
+import ssl
+
+# The server's certificate is self-signed, so it is not verified (as in the multi-agent experiments)
+TLS_CONTEXT = ssl._create_unverified_context()
 
 
 def wait_for_server(host: str, port: int, timeout: int = 900) -> bool:
     deadline = time.time() + timeout
+    last_error = None
     print(f"[client] Waiting for server at {host}:{port} ...", flush=True)
     while time.time() < deadline:
         try:
-            conn = http.client.HTTPConnection(host, port, timeout=5)
+            conn = http.client.HTTPSConnection(host, port, timeout=5, context=TLS_CONTEXT)
             conn.request("GET", "/health")
             r = conn.getresponse()
             if r.status == 200:
@@ -34,16 +39,16 @@ def wait_for_server(host: str, port: int, timeout: int = 900) -> bool:
                 conn.close()
                 return True
             conn.close()
-        except Exception:
-            pass
+        except Exception as e:
+            last_error = e   # a TLS problem lands here, so show it on timeout
         time.sleep(5)
-    print(f"[client] ❌ Server timeout after {timeout}s", flush=True)
+    print(f"[client] ❌ Server timeout after {timeout}s (last error: {last_error!r})", flush=True)
     return False
 
 
 def send_prompt(host: str, port: int, prompt: str, index: int, max_tokens: int):
     """
-    Opens a persistent HTTP connection and reads the SSE stream line-by-line,
+    Opens a persistent HTTPS connection and reads the SSE stream line-by-line,
     exactly as a browser EventSource would. Each 'data: {...}' line is parsed
     immediately upon arrival — no buffering of the full response body.
 
@@ -62,7 +67,7 @@ def send_prompt(host: str, port: int, prompt: str, index: int, max_tokens: int):
     timing = []  # [{"t": cumulative_seconds, "dt": inter_token_seconds, "text": token}, ...]
 
     try:
-        conn = http.client.HTTPConnection(host, port, timeout=1800)   # max silence between chunks; slow CPU runs can be silent for minutes
+        conn = http.client.HTTPSConnection(host, port, timeout=1800, context=TLS_CONTEXT)   # max silence between chunks; slow CPU runs can be silent for minutes
         conn.request(
             "POST", url, body=body,
             headers={

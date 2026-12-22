@@ -170,7 +170,9 @@ def main():
     TEMPERATURE = args.temperature
     print(f"[server] Temperature: {TEMPERATURE}", flush=True)
     load_model(args.model_path, args.model_name)
-    uvicorn.run(app, host=args.host, port=args.port)
+    # TLS like the multi-agent experiments: only encrypted traffic on the captured interface
+    uvicorn.run(app, host=args.host, port=args.port,
+                ssl_certfile="/app/certs/cert.pem", ssl_keyfile="/app/certs/key.pem")
 
 
 if __name__ == "__main__":

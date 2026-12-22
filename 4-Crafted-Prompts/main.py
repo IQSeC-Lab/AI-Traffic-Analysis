@@ -219,6 +219,14 @@ WORKDIR /app
 ENV HF_HUB_OFFLINE=1
 ENV TRANSFORMERS_OFFLINE=1
 ENV TOKENIZERS_PARALLELISM=false
+# Self-signed TLS pair for the inference server, made like the multi-agent image's
+# generate_certs.sh. Its own layer after pip, so the pip layer above stays cached.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl \\
+ && rm -rf /var/lib/apt/lists/* \\
+ && mkdir -p /app/certs \\
+ && openssl req -x509 -newkey rsa:2048 -nodes \\
+      -keyout /app/certs/key.pem -out /app/certs/cert.pem -days 3650 \\
+      -subj "/CN=127.0.0.1" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
 COPY inference_server.py /app/inference_server.py
 COPY client.py           /app/client.py
 """

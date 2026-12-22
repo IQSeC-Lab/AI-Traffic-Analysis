@@ -163,7 +163,9 @@ def main():
     ap.add_argument("--port",       type=int, default=8000)
     args = ap.parse_args()
     load_model(args.model_path, args.model_name)
-    uvicorn.run(app, host=args.host, port=args.port)
+    # TLS like the multi-agent experiments: only encrypted traffic on the captured interface
+    uvicorn.run(app, host=args.host, port=args.port,
+                ssl_certfile="/app/certs/cert.pem", ssl_keyfile="/app/certs/key.pem")
 
 
 if __name__ == "__main__":
