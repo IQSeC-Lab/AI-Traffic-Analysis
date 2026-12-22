@@ -368,3 +368,10 @@ If you use AI Traffic Analysis or its dataset in your research, please cite our 
   publisher = {IEEE}
 }
 ```
+
+<br />
+
+## X. Contact Us
+
+- For technical questions and feature requests, please open a [GitHub Issue](https://github.com/IQSeC-Lab/AI-Traffic-Analysis/issues).
+- For discussions and collaboration, contact us at sh.pooryousef2@gmail.com.
