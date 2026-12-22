@@ -2,6 +2,7 @@
 """
 Check the output of an experiment run: every PCAP in captures/ should hold the
 streamed answer, and logs/ should hold the matching prompt, response and timing.
+In a TLS capture the answer is encrypted, so the PCAP check is only that it is there.
 
 Usage:
     python3 check_output.py 2-Data-Collector
@@ -78,10 +79,15 @@ def check_capture(pcap: Path, logs: Path, port: int):
             times.append(ts)
     results.append((len(packets) > 0, f"PCAP has {len(packets)} packets"))
     results.append((bool(to_client), f"server sent {len(to_client):,} bytes on port {port}"))
-    events = to_client.count(b"data: ")
-    done = b"data: [DONE]" in to_client
-    results.append((events > 1, f"{events} streamed SSE events in the PCAP"))
-    results.append((done, "stream ended with [DONE]" if done else "stream did not end with [DONE] (cut off?)"))
+    events, done = 0, False
+    if to_client[:1] == b"\x16":   # a TLS handshake record: the SSE events are encrypted, so only the logs show them
+        encrypted = b"\x17\x03\x03" in to_client
+        results.append((encrypted, "stream is TLS-encrypted" if encrypted else "TLS handshake but no encrypted data (no answer?)"))
+    else:
+        events = to_client.count(b"data: ")
+        done = b"data: [DONE]" in to_client
+        results.append((events > 1, f"{events} streamed SSE events in the PCAP"))
+        results.append((done, "stream ended with [DONE]" if done else "stream did not end with [DONE] (cut off?)"))
     if len(times) > 1:
         results.append((True, f"stream lasted {times[-1] - times[0]:.1f} s"))
 
